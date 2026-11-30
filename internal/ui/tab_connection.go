@@ -392,7 +392,7 @@ func connectionRows(m *Model) []row {
 	}
 	exitRow := row{
 		label: "Exit server",
-		value: exitVal,
+		value: m.priv(exitVal),
 		help:  "Enter opens the server list in exit-picking mode.",
 		activate: func() tea.Cmd {
 			m.active = tabServers

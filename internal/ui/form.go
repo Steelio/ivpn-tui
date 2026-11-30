@@ -104,12 +104,15 @@ func (f *form) update(m *Model, k tea.KeyMsg) tea.Cmd {
 		case "esc":
 			f.editing = nil
 			f.input.Blur()
+			f.input.Reset() // don't keep typed secrets around
 			return nil
 		case "enter":
 			spec := f.editing
+			v := strings.TrimSpace(f.input.Value())
 			f.editing = nil
 			f.input.Blur()
-			return spec.submit(strings.TrimSpace(f.input.Value()))
+			f.input.Reset()
+			return spec.submit(v)
 		}
 		var cmd tea.Cmd
 		f.input, cmd = f.input.Update(k)

@@ -99,7 +99,7 @@ func firewallRows(m *Model) []row {
 		mc.disabled = "Turn on Allow LAN first"
 	}
 	exc := fw.UserExceptions
-	excVal := exc
+	excVal := m.priv(exc)
 	if excVal == "" {
 		excVal = sMuted.Render("none")
 	}

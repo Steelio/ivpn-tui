@@ -30,7 +30,7 @@ func (d *dashboard) hints(m *Model) []string {
 			h = append(h, keyHint("p/P", "pause 5m/1h"))
 		}
 	}
-	h = append(h, keyHint("f", "firewall"))
+	h = append(h, keyHint("f", "firewall"), keyHint("i", "leak check"))
 	return h
 }
 
@@ -58,6 +58,8 @@ func (d *dashboard) update(m *Model, k tea.KeyMsg) tea.Cmd {
 			return m.op("Pause", func(c *daemon.Client) error { return c.Pause(dur) }).
 				okMsg(fmt.Sprintf("Paused for %s", shortDur(dur))).cmd()
 		})
+	case "i":
+		return m.leakCheck()
 	case "r":
 		if m.isConnected() && m.conn.connected.IsPaused {
 			return m.op("Resume", func(c *daemon.Client) error { return c.Pause(0) }).okMsg("Resumed").cmd()
@@ -102,10 +104,10 @@ func (d *dashboard) view(m *Model, w, h int) string {
 	if m.isConnected() {
 		r := m.conn.connected
 		if host := m.connectedHost(); host != nil {
-			lines = append(lines, kv("Location", sBold.Render(host.City.Name)+sMuted.Render(", "+host.City.Country.Name)))
-			lines = append(lines, kv("Server", host.Hostname))
+			lines = append(lines, kv("Location", m.priv(sBold.Render(host.City.Name)+sMuted.Render(", "+host.City.Country.Name))))
+			lines = append(lines, kv("Server", m.priv(host.Hostname)))
 		} else {
-			lines = append(lines, kv("Server", r.ServerIP))
+			lines = append(lines, kv("Server", m.priv(r.ServerIP)))
 		}
 		if r.ExitHostname != "" {
 			exit := r.ExitHostname
@@ -114,7 +116,7 @@ func (d *dashboard) view(m *Model, w, h int) string {
 					exit = sBold.Render(x.City.Name) + sMuted.Render(", "+x.City.Country.Name+"  ("+x.Hostname+")")
 				}
 			}
-			lines = append(lines, kv("Exit (multi-hop)", exit))
+			lines = append(lines, kv("Exit (multi-hop)", m.priv(exit)))
 		}
 		transport := "UDP"
 		if r.IsTCP {
@@ -125,12 +127,19 @@ func (d *dashboard) view(m *Model, w, h int) string {
 			proto += fmt.Sprintf(" · MTU %d", r.Mtu)
 		}
 		lines = append(lines, kv("Protocol", proto))
-		lines = append(lines, kv("Server IP", r.ServerIP))
+		if vpn.Type(r.VpnType) == vpn.WireGuard {
+			pq := sWarn.Render("○ off") + sMuted.Render("  (regenerate keys on the Account screen)")
+			if m.hello.Session.WgUsePresharedKey {
+				pq = sGood.Render("● on") + sMuted.Render("  quantum-resistant key exchange")
+			}
+			lines = append(lines, kv("Post-quantum", pq))
+		}
+		lines = append(lines, kv("Server IP", m.priv(r.ServerIP)))
 		ip := r.ClientIP
 		if r.ClientIPv6 != "" {
 			ip += sMuted.Render("  " + r.ClientIPv6)
 		}
-		lines = append(lines, kv("Tunnel IP", ip))
+		lines = append(lines, kv("Tunnel IP", m.priv(ip)))
 		if r.TimeSecFrom1970 > 0 {
 			since := time.Unix(r.TimeSecFrom1970, 0)
 			lines = append(lines, kv("Connected", shortDur(time.Since(since))+sMuted.Render("  since "+since.Format("15:04"))))
@@ -161,11 +170,16 @@ func (d *dashboard) view(m *Model, w, h int) string {
 				}
 			}
 		}
-		lines = append(lines, kv("Next server", next))
+		lines = append(lines, kv("Next server", m.priv(next)))
 		lines = append(lines, kv("Protocol", protoName(m.defaults.VpnType)))
 	}
 
 	lines = append(lines, "")
+	if m.geo.checking > 0 || m.geo.v4 != nil || m.geo.v6 != nil {
+		lines = append(lines, kv("Public IPv4", m.geoLine(m.geo.v4, false)), kv("Public IPv6", m.geoLine(m.geo.v6, true)), "")
+	} else {
+		lines = append(lines, kv("Leak check", sMuted.Render("press ")+sKey.Render("i")+sMuted.Render(" to see what websites see")), "")
+	}
 	fw := onOff(m.fw.IsEnabled)
 	if m.fw.IsPersistent {
 		fw += sMuted.Render("  always-on")

@@ -11,7 +11,8 @@ import (
 )
 
 func newSettingsTab() *form {
-	f := newForm("Settings", settingsRows)
+	f := newForm("Settings", nil)
+	f.rows = func(m *Model) []row { return append(securityRows(m, f), settingsRows(m)...) }
 	f.extra = func(m *Model, w int) string {
 		s := sMuted.Render("ivpn-tui " + m.version)
 		if m.haveHello && m.hello.Version != "" {
@@ -20,6 +21,88 @@ func newSettingsTab() *form {
 		return s
 	}
 	return f
+}
+
+// eaaWarnings lists features that stop working in the background once EAA
+// is on (the daemon cannot act without the password).
+func eaaWarnings(m *Model) []string {
+	var w []string
+	st := m.settings
+	if st.IsAutoconnectOnLaunch && st.IsAutoconnectOnLaunchDaemon {
+		w = append(w, "connect on startup won't run")
+	}
+	if st.WiFi.CanApplyInBackground && (st.WiFi.TrustedNetworksControl || st.WiFi.ConnectVPNOnInsecureNetwork) {
+		w = append(w, "Wi-Fi rules won't apply")
+	}
+	return w
+}
+
+func securityRows(m *Model, f *form) []row {
+	on := m.hello.ParanoidMode.IsEnabled
+	enable := func(first string) tea.Cmd {
+		f.startEdit(&editSpec{
+			prompt: "Type the password again to confirm",
+			secret: true,
+			submit: func(second string) tea.Cmd {
+				if second != first {
+					return m.flash("Passwords do not match", true)
+				}
+				return m.op("Enhanced App Authentication", func(c *daemon.Client) error { return c.SetEAAPassword(first) }).
+					okMsg("EAA on: other apps can no longer control the VPN without the password").cmd()
+			},
+		})
+		return nil
+	}
+	eaa := row{
+		label: "App authentication (EAA)",
+		value: onOff(on),
+		help: "Requires a password before any app (including this one) can change the VPN or firewall. " +
+			"Stops other programs on this computer from turning your protection off.",
+	}
+	if on {
+		eaa.activate = func() tea.Cmd {
+			return m.ask("Turn off Enhanced App Authentication?\nAny local program will be able to control the VPN again.", func() tea.Cmd {
+				return m.op("Enhanced App Authentication", func(c *daemon.Client) error { return c.SetEAAPassword("") }).
+					okMsg("EAA off").cmd()
+			})
+		}
+	} else {
+		prompt := "New EAA password (you will need it for every change)"
+		if w := eaaWarnings(m); len(w) > 0 {
+			prompt += ". Note: " + strings.Join(w, ", ") + " while EAA is on"
+		}
+		eaa.edit = &editSpec{
+			prompt: prompt,
+			secret: true,
+			submit: func(v string) tea.Cmd {
+				if v == "" {
+					return nil
+				}
+				if len(v) < 8 {
+					return m.flash("Use at least 8 characters", true)
+				}
+				return enable(v)
+			},
+		}
+	}
+
+	ping := row{
+		label: "Ping servers at startup",
+		value: onOff(!m.cfg.NoAutoPing),
+		help:  "Measures latency to every server when the app starts (from your real IP while disconnected). Off: press p on the Servers screen when you want it.",
+		activate: func() tea.Cmd {
+			m.cfg.NoAutoPing = !m.cfg.NoAutoPing
+			_ = m.cfg.Save()
+			return nil
+		},
+	}
+	hide := row{
+		label:    "Hide IPs and locations",
+		value:    onOff(m.cfg.HideSensitive),
+		help:     "Masks addresses, locations and server names on screen, for screen sharing. Shortcut: H on any screen.",
+		activate: m.toggleHidden,
+	}
+	return []row{section("Security"), eaa, section("This app"), hide, ping}
 }
 
 func ssids(nets []preferences.WiFiNetwork, trusted bool) []string {

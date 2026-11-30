@@ -121,13 +121,19 @@ func accountRows(m *Model, f *form) []row {
 		rows = append(rows, row{label: "Active until", value: v})
 	}
 	if s.DeviceName != "" {
-		rows = append(rows, row{label: "Device name", value: s.DeviceName})
+		rows = append(rows, row{label: "Device name", value: m.priv(s.DeviceName)})
 	}
 
 	rows = append(rows, section("WireGuard keys"))
 	if s.WgLocalIP != "" {
-		rows = append(rows, row{label: "Tunnel IP", value: s.WgLocalIP})
+		rows = append(rows, row{label: "Tunnel IP", value: m.priv(s.WgLocalIP)})
 	}
+	pq := sWarn.Render("○ off") + sMuted.Render("  regenerate keys to enable")
+	if s.WgUsePresharedKey {
+		pq = sGood.Render("● on")
+	}
+	rows = append(rows, row{label: "Post-quantum key", value: pq,
+		help: "IVPN adds a quantum-resistant pre-shared key to WireGuard. New keys get one automatically."})
 	if s.WgKeyGenerated > 0 {
 		gen := time.Unix(s.WgKeyGenerated, 0)
 		rows = append(rows, row{label: "Key generated", value: gen.Format("2 Jan 2006 15:04")})

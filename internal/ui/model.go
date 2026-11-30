@@ -6,7 +6,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/bubbles/cursor"
 	"github.com/charmbracelet/bubbles/spinner"
+	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
@@ -65,6 +67,27 @@ type connState struct {
 	lastErr   string
 }
 
+type eaaPrompt struct {
+	input textinput.Model
+	reply chan<- daemon.EAAReply
+}
+
+func newEAAPrompt(reply chan<- daemon.EAAReply) *eaaPrompt {
+	ti := textinput.New()
+	ti.Prompt = "› "
+	ti.EchoMode = textinput.EchoPassword
+	ti.Placeholder = "EAA password"
+	ti.Cursor.SetMode(cursor.CursorStatic)
+	ti.Width = 32
+	ti.Focus()
+	return &eaaPrompt{input: ti, reply: reply}
+}
+
+func (p *eaaPrompt) answer(r daemon.EAAReply) {
+	p.input.Reset()
+	p.reply <- r // buffered (1) and answered once
+}
+
 type confirmBox struct {
 	prompt string
 	yes    func() tea.Cmd // run only once confirmed
@@ -99,6 +122,16 @@ type Model struct {
 	pings    servers.Pings
 	pinging  bool
 	pinged   bool
+
+	// Enhanced App Authentication: the secret hash survives daemon redials
+	// (memory only); eaa is the open password prompt, if any.
+	eaaSecret string
+	eaa       *eaaPrompt
+
+	// leak check results; cleared whenever the connection changes
+	geo geoState
+
+	haveFW bool // a firewall status has arrived (avoid a false alarm at start)
 
 	// multi-hop selection lives here until the next connect stores it
 	multihop bool
@@ -154,9 +187,9 @@ func (m *Model) Init() tea.Cmd {
 func tick() tea.Cmd { return tea.Tick(time.Second, func(time.Time) tea.Msg { return tickMsg{} }) }
 
 func (m *Model) dial() tea.Cmd {
-	v := m.version
+	v, secret := m.version, m.eaaSecret
 	return func() tea.Msg {
-		c, err := daemon.Dial(v)
+		c, err := daemon.Dial(v, secret)
 		return dialMsg{c, err}
 	}
 }
@@ -417,16 +450,22 @@ func (m *Model) handleEvent(ev any) tea.Cmd {
 		m.info = e.VpnServers
 		m.trees[vpn.WireGuard] = servers.Build(m.info, vpn.WireGuard)
 		m.trees[vpn.OpenVPN] = servers.Build(m.info, vpn.OpenVPN)
-		if !m.pinged && !m.pinging {
+		if !m.pinged && !m.pinging && !m.cfg.NoAutoPing {
 			return m.ping()
 		}
 	case daemon.ConnectedEvent:
 		r := e.ConnectedResp
+		if m.conn.connected == nil || m.conn.connected.ServerIP != r.ServerIP || m.conn.connected.IsPaused != r.IsPaused {
+			m.geo = geoState{} // stale after any connection change
+		}
 		m.conn = connState{state: vpn.CONNECTED, connected: &r}
 		m.dns = r.Dns
 	case daemon.DisconnectedEvent:
 		prev := m.conn.state
 		m.conn = connState{state: vpn.DISCONNECTED}
+		if prev != vpn.DISCONNECTED {
+			m.geo = geoState{}
+		}
 		var refetch tea.Cmd
 		if m.pending != nil {
 			// the daemon stores pending params once the connection ends; until
@@ -452,7 +491,7 @@ func (m *Model) handleEvent(ev any) tea.Cmd {
 			m.conn.state, m.conn.info = e.StateVal, e.StateAdditionalInfo
 		}
 	case daemon.FirewallEvent:
-		m.fw = e.KillSwitchStatus
+		m.fw, m.haveFW = e.KillSwitchStatus, true
 	case daemon.SplitTunnelEvent:
 		m.st = e.SplitTunnelStatus
 	case daemon.SettingsEvent:
@@ -476,8 +515,21 @@ func (m *Model) handleEvent(ev any) tea.Cmd {
 		return m.flash(e.ErrorMessage, true)
 	case daemon.ServiceExitEvent:
 		return m.flash("IVPN daemon is shutting down", true)
+	case daemon.EAAPasswordEvent:
+		if m.eaa != nil {
+			m.eaa.answer(daemon.EAAReply{Cancel: true})
+		}
+		m.eaa = newEAAPrompt(e.Reply)
+		m.confirm = nil
 	case daemon.DaemonGoneEvent:
-		m.client, m.daemonUp = nil, false
+		if m.client != nil {
+			m.eaaSecret = m.client.EAASecret()
+		}
+		if m.eaa != nil {
+			m.eaa.answer(daemon.EAAReply{Cancel: true})
+			m.eaa = nil
+		}
+		m.client, m.daemonUp, m.haveFW = nil, false, false
 		m.dialErr = "connection to the IVPN daemon was lost"
 		return tea.Tick(time.Second, func(time.Time) tea.Msg { return redialMsg{} })
 	}
@@ -503,6 +555,22 @@ func (m *Model) ping() tea.Cmd {
 func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 	if k.String() == "ctrl+c" {
 		return m.quit()
+	}
+	if m.eaa != nil {
+		switch k.String() {
+		case "esc":
+			m.eaa.answer(daemon.EAAReply{Cancel: true})
+			m.eaa = nil
+		case "enter":
+			pw := m.eaa.input.Value()
+			m.eaa.answer(daemon.EAAReply{Password: pw})
+			m.eaa = nil
+		default:
+			var cmd tea.Cmd
+			m.eaa.input, cmd = m.eaa.input.Update(k)
+			return cmd
+		}
+		return nil
 	}
 	if m.confirm != nil {
 		switch k.String() {
@@ -535,6 +603,8 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 			return nil
 		case "c":
 			return m.toggleConnection()
+		case "H":
+			return m.toggleHidden()
 		case "1", "2", "3", "4", "5", "6", "7", "8":
 			m.active = int(k.String()[0] - '1')
 			return nil
@@ -544,6 +614,9 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 }
 
 func (m *Model) quit() tea.Cmd {
+	if m.eaa != nil {
+		m.eaa.answer(daemon.EAAReply{Cancel: true})
+	}
 	m.cfg.LastTab = m.active
 	_ = m.cfg.Save()
 	if m.client != nil {
@@ -561,7 +634,11 @@ func (m *Model) View() string {
 	header := m.viewTabs()
 	status := m.viewStatus()
 	hints := m.viewHints()
+	warn := m.viewExposure()
 	bodyH := m.height - lipgloss.Height(header) - lipgloss.Height(status) - lipgloss.Height(hints)
+	if warn != "" {
+		bodyH -= lipgloss.Height(warn)
+	}
 	if bodyH < 3 {
 		bodyH = 3
 	}
@@ -577,12 +654,22 @@ func (m *Model) View() string {
 	}
 	body = lipgloss.NewStyle().Width(m.width).Height(bodyH).MaxHeight(bodyH).Render(body)
 
-	if m.confirm != nil {
+	switch {
+	case m.eaa != nil:
+		box := sModal.Render(sBold.Render("Enhanced App Authentication") + "\n" +
+			sMuted.Render("The daemon needs your EAA password for this action.") + "\n\n" +
+			m.eaa.input.View() + "\n\n" + keyHint("enter", "unlock") + "   " + keyHint("esc", "cancel"))
+		body = lipgloss.Place(m.width, bodyH, lipgloss.Center, lipgloss.Center, box)
+	case m.confirm != nil:
 		box := sModal.Render(sBold.Render(m.confirm.prompt) + "\n\n" +
 			keyHint("y", "yes") + "   " + keyHint("n", "no"))
 		body = lipgloss.Place(m.width, bodyH, lipgloss.Center, lipgloss.Center, box)
 	}
-	return lipgloss.JoinVertical(lipgloss.Left, header, body, status, hints)
+	parts := []string{header, body}
+	if warn != "" {
+		parts = append(parts, warn)
+	}
+	return lipgloss.JoinVertical(lipgloss.Left, append(parts, status, hints)...)
 }
 
 func (m *Model) viewTabs() string {
@@ -629,7 +716,7 @@ func (m *Model) viewStatus() string {
 	left := []string{m.stateBadge()}
 	if m.isConnected() {
 		if loc := m.connectedLabel(); loc != "" {
-			left = append(left, loc)
+			left = append(left, m.priv(loc))
 		}
 		left = append(left, protoName(vpn.Type(m.conn.connected.VpnType)))
 	}
@@ -647,6 +734,12 @@ func (m *Model) viewStatus() string {
 	}
 	if m.st.IsEnabled {
 		left = append(left, sMuted.Render("split"))
+	}
+	if m.hello.ParanoidMode.IsEnabled {
+		left = append(left, sGood.Render("EAA"))
+	}
+	if m.hidden() {
+		left = append(left, sWarn.Render("◌ hidden"))
 	}
 	l := " " + strings.Join(left, sMuted.Render("  ·  "))
 
@@ -672,7 +765,7 @@ func (m *Model) viewStatus() string {
 
 func (m *Model) viewHints() string {
 	var hs []string
-	if m.confirm == nil && !m.showHelp {
+	if m.confirm == nil && m.eaa == nil && !m.showHelp {
 		if m.daemonUp {
 			hs = m.tabs[m.active].hints(m)
 		}
@@ -704,6 +797,7 @@ func (m *Model) viewHelp() string {
 		sTitle.Render("Global"),
 		row("1-8, tab", "switch screen"),
 		row("c", "connect to last server / disconnect"),
+		row("H", "hide IPs and locations on screen (for screen sharing)"),
 		row("?", "this help"),
 		row("q, ctrl+c", "quit (VPN and firewall stay as they are)"),
 		"",

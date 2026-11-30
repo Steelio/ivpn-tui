@@ -473,7 +473,7 @@ func (p *serverPicker) view(m *Model, w, h int) string {
 	if t == nil {
 		return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center, m.spin.View()+" loading server list…")
 	}
-	if !p.jumped && m.haveDefaults {
+	if !p.jumped && m.haveDefaults && !m.hidden() {
 		p.jumped = true
 		p.jumpToCurrent(m)
 	}
@@ -490,6 +490,9 @@ func (p *serverPicker) view(m *Model, w, h int) string {
 	exitCity := ""
 	if m.multihop && !m.exit.IsZero() {
 		exitCity = servers.GatewayID(m.exit.Gateway)
+	}
+	if m.hidden() { // don't mark where we are
+		curHost, curCity, exitCity = "", "", ""
 	}
 
 	// header line

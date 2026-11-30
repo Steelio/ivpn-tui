@@ -13,6 +13,10 @@ type Config struct {
 	Favorites []string `json:"favorites"`
 	SortMode  int      `json:"sort_mode"`
 	LastTab   int      `json:"last_tab"`
+	// HideSensitive masks IPs, locations and server names on screen.
+	HideSensitive bool `json:"hide_sensitive"`
+	// NoAutoPing skips pinging every server at startup.
+	NoAutoPing bool `json:"no_auto_ping"`
 
 	path string
 }
