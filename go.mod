@@ -8,9 +8,11 @@ replace (
 )
 
 require (
+	fyne.io/systray v1.12.2
 	github.com/charmbracelet/bubbles v1.0.0
 	github.com/charmbracelet/bubbletea v1.3.10
 	github.com/charmbracelet/lipgloss v1.1.0
+	github.com/godbus/dbus/v5 v5.1.0
 	github.com/ivpn/desktop-app/daemon v0.0.0
 	github.com/ivpn/desktop-app/daemon/protocol/ivpnclient v0.0.0
 	golang.org/x/crypto v0.48.0

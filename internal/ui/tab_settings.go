@@ -9,6 +9,8 @@ import (
 	"github.com/ivpn/desktop-app/daemon/service/preferences"
 
 	"github.com/swooski/ivpn-tui/internal/daemon"
+	"github.com/swooski/ivpn-tui/internal/desktop"
+	"github.com/swooski/ivpn-tui/internal/instance"
 )
 
 func newSettingsTab() *form {
@@ -128,7 +130,65 @@ func securityRows(m *Model, f *form) []row {
 		help:     "Masks addresses, locations and server names on screen, for screen sharing. Shortcut: H on any screen.",
 		activate: m.toggleHidden,
 	}
-	return []row{section("Security"), eaa, lock, section("This app"), hide, ping}
+	return append([]row{section("Security"), eaa, lock, section("This app"), hide, ping}, desktopRows(m)...)
+}
+
+// desktopRows manage the tray icon and app-menu entry.
+func desktopRows(m *Model) []row {
+	autostart := desktop.AutostartEnabled()
+	trayUp := instance.Running(instance.Tray)
+	startTray := func() tea.Cmd {
+		if instance.Running(instance.Tray) {
+			return nil
+		}
+		if err := desktop.StartDetached("tray"); err != nil {
+			return m.flash("Could not start the tray: "+err.Error(), true)
+		}
+		return m.flash("Tray icon started", false)
+	}
+	trayVal := sMuted.Render("not running")
+	if trayUp {
+		trayVal = sGood.Render("● running")
+	}
+	trayRow := row{
+		label: "Tray icon", value: trayVal,
+		help:     "A shield in the system tray with status and quick actions. Left-click opens this app. Enter starts it now.",
+		activate: startTray,
+	}
+	if trayUp {
+		trayRow.help = "Running. Quit it from its own menu (the VPN stays as it is)."
+		trayRow.activate = nil
+	}
+	menuOn := desktop.MenuEntryEnabled()
+	return []row{
+		trayRow,
+		{
+			label: "Tray icon at login", value: onOff(autostart),
+			help: "Start the tray icon when you log in (" + desktop.AutostartPath() + ").",
+			activate: func() tea.Cmd {
+				if err := desktop.SetAutostart(!autostart); err != nil {
+					return m.flash(err.Error(), true)
+				}
+				if !autostart {
+					return tea.Batch(m.flash("Tray icon will start at login", false), startTray())
+				}
+				return m.flash("Tray icon won't start at login", false)
+			},
+		},
+		{
+			label: "App menu entry", value: onOff(menuOn),
+			help: "Show ivpn-tui in your application menu; it opens in a terminal by itself.",
+			activate: func() tea.Cmd {
+				if err := desktop.SetMenuEntry(!menuOn); err != nil {
+					return m.flash(err.Error(), true)
+				}
+				if !menuOn {
+					return m.flash("Added to the application menu", false)
+				}
+				return m.flash("Removed from the application menu", false)
+			},
+		},
+	}
 }
 
 func ssids(nets []preferences.WiFiNetwork, trusted bool) []string {
