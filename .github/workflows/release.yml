@@ -39,7 +39,11 @@ jobs:
               -o "dist/ivpn-tui_${VERSION}_linux_${arch}" ./cmd/ivpn-tui
           done
 
+      # nfpm needs a newer Go than go.mod pins; fetch one for this step only,
+      # so the release binaries above are still built with the pinned Go.
       - name: Install nfpm
+        env:
+          GOTOOLCHAIN: auto
         run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0
 
       - name: Build .deb and .rpm packages
