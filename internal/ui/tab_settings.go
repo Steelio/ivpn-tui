@@ -15,7 +15,9 @@ import (
 
 func newSettingsTab() *form {
 	f := newForm("Settings", nil)
-	f.rows = func(m *Model) []row { return append(securityRows(m, f), settingsRows(m)...) }
+	f.rows = func(m *Model) []row {
+		return append(append(securityRows(m, f), appearanceRows(m)...), settingsRows(m)...)
+	}
 	f.extra = func(m *Model, w int) string {
 		s := sMuted.Render("ivpn-tui " + m.version)
 		if m.haveHello && m.hello.Version != "" {

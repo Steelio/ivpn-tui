@@ -209,19 +209,45 @@ func (d *dashboard) view(m *Model, w, h int) string {
 		lines = append(lines, "", sWarn.Render("Not logged in.")+sMuted.Render(" Press ")+sKey.Render("7")+sMuted.Render(" to log in."))
 	}
 
-	color := map[string]lipgloss.AdaptiveColor{"good": cGood, "warn": cWarn, "bad": cBad}[border]
-	cardW := 64
-	if w-4 < cardW {
-		cardW = w - 4
-	}
-	card := sCard.BorderForeground(color).Width(cardW).Render(big + "\n\n" + strings.Join(lines, "\n"))
+	color := map[string]lipgloss.TerminalColor{"good": cGood, "warn": cWarn, "bad": cBad}[border]
+	content := big + "\n\n" + strings.Join(lines, "\n")
+	cardW := dashCardWidth(m.cfg.DashboardWidth, lipgloss.Width(content)+sCard.GetHorizontalPadding(), w)
+	card := sCard.BorderForeground(color).Width(cardW).Render(content)
 
 	action := "enter  connect"
 	if m.isConnected() || m.isBusyConnecting() {
 		action = "enter  disconnect"
 	}
-	btn := lipgloss.NewStyle().Padding(0, 3).Bold(true).Foreground(cTabActv).Background(color).Render(action)
+	btn := button(color, action)
 
 	return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center,
 		lipgloss.JoinVertical(lipgloss.Center, card, "", btn))
+}
+
+// Dashboard card widths offered in Settings: 0 = fit the content, -1 = full.
+var dashWidths = []int{0, 64, 80, 100, 120, -1}
+
+func dashWidthName(n int) string {
+	switch {
+	case n == 0:
+		return "fit content"
+	case n < 0:
+		return "full width"
+	}
+	return fmt.Sprintf("%d columns", n)
+}
+
+// dashCardWidth is the card's width (padding included, border excluded) for
+// the configured setting, the content's natural width and the screen width.
+func dashCardWidth(setting, natural, screenW int) int {
+	const minAuto = 64
+	maxW := screenW - 4 // border plus a one-column margin on each side
+	w := setting
+	switch {
+	case setting < 0:
+		w = maxW
+	case setting == 0:
+		w = max(natural, minAuto)
+	}
+	return max(min(w, maxW), 20)
 }

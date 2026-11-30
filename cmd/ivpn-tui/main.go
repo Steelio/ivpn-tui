@@ -22,8 +22,11 @@ import (
 
 var version = "0.1.0" // overridden with -ldflags "-X main.version=..."
 
+var ownWindow bool
+
 func main() {
 	showVersion := flag.Bool("version", false, "print version and exit")
+	flag.BoolVar(&ownWindow, desktop.OwnWindowFlag[1:], false, "(internal) running in a terminal window ivpn-tui opened")
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, "usage: ivpn-tui [tray]\n\n  (no command)  full UI in the terminal\n  tray          tray icon with status and quick actions\n\n")
 		flag.PrintDefaults()
@@ -74,7 +77,7 @@ func runTUI() {
 		// started from the app menu or a file manager: open a terminal for ourselves
 		exe, err := desktop.Executable()
 		if err == nil {
-			err = desktop.OpenInTerminal(exe)
+			err = desktop.OpenInTerminal(config.Load().FontSize, exe, desktop.OwnWindowFlag)
 		}
 		if err != nil {
 			fail("needs a terminal and could not open one: " + err.Error())
@@ -91,6 +94,7 @@ func runTUI() {
 	defer release()
 
 	m := ui.New(version, config.Load())
+	m.SetOwnWindow(ownWindow)
 	if _, err := tea.NewProgram(m, tea.WithAltScreen()).Run(); err != nil {
 		release()
 		fail(err.Error())

@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -36,20 +37,25 @@ func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 type terminal struct {
 	path string
 	args []string // placed before the command
+	// font returns options that set the font size (placed first), or nil
+	// when the terminal has no such option.
+	font func(size int) []string
 }
 
 func terminals() []terminal {
-	kde := []terminal{{"/usr/bin/konsole", []string{"-e"}}}
-	gnome := []terminal{{"/usr/bin/ptyxis", []string{"--"}}, {"/usr/bin/gnome-terminal", []string{"--"}}, {"/usr/bin/kgx", []string{"--"}}}
+	sz := func(n int) string { return strconv.Itoa(n) }
+	kde := []terminal{{"/usr/bin/konsole", []string{"-e"},
+		func(n int) []string { return []string{"-p", "Font=" + KonsoleFontFamily() + "," + sz(n)} }}}
+	gnome := []terminal{{"/usr/bin/ptyxis", []string{"--"}, nil}, {"/usr/bin/gnome-terminal", []string{"--"}, nil}, {"/usr/bin/kgx", []string{"--"}, nil}}
 	rest := []terminal{
-		{"/usr/bin/xdg-terminal-exec", nil},
-		{"/usr/bin/xfce4-terminal", []string{"-x"}},
-		{"/usr/bin/alacritty", []string{"-e"}},
-		{"/usr/bin/kitty", nil},
-		{"/usr/bin/foot", nil},
-		{"/usr/bin/wezterm", []string{"start", "--"}},
-		{"/usr/bin/xterm", []string{"-e"}},
-		{"/usr/bin/x-terminal-emulator", []string{"-e"}},
+		{"/usr/bin/xdg-terminal-exec", nil, nil},
+		{"/usr/bin/xfce4-terminal", []string{"-x"}, func(n int) []string { return []string{"--font=Monospace " + sz(n)} }},
+		{"/usr/bin/alacritty", []string{"-e"}, func(n int) []string { return []string{"-o", "font.size=" + sz(n)} }},
+		{"/usr/bin/kitty", nil, func(n int) []string { return []string{"-o", "font_size=" + sz(n)} }},
+		{"/usr/bin/foot", nil, func(n int) []string { return []string{"--font=monospace:size=" + sz(n)} }},
+		{"/usr/bin/wezterm", []string{"start", "--"}, func(n int) []string { return []string{"--config", "font_size=" + sz(n)} }},
+		{"/usr/bin/xterm", []string{"-e"}, func(n int) []string { return []string{"-fa", "Monospace", "-fs", sz(n)} }},
+		{"/usr/bin/x-terminal-emulator", []string{"-e"}, nil},
 	}
 	de := strings.ToUpper(os.Getenv("XDG_CURRENT_DESKTOP"))
 	switch {
@@ -61,17 +67,100 @@ func terminals() []terminal {
 	return append(append(rest, kde...), gnome...)
 }
 
+// OwnWindowFlag tells ivpn-tui that it runs in a terminal window it opened
+// itself, so it may change that window's font size while running.
+const OwnWindowFlag = "-own-window"
+
 // OpenInTerminal runs argv in a new terminal window, detached from us.
-func OpenInTerminal(argv ...string) error {
+// fontSize > 0 sets the window's font size where the terminal supports it.
+func OpenInTerminal(fontSize int, argv ...string) error {
 	for _, t := range terminals() {
 		if !exists(t.path) {
 			continue
 		}
-		cmd := exec.Command(t.path, append(append([]string{}, t.args...), argv...)...)
-		return startDetached(cmd)
+		var args []string
+		if fontSize > 0 && t.font != nil {
+			args = append(args, t.font(fontSize)...)
+		}
+		args = append(append(args, t.args...), argv...)
+		return startDetached(exec.Command(t.path, args...))
 	}
 	return errors.New("no terminal emulator found")
 }
+
+// TerminalSetsFontSize reports whether the terminal OpenInTerminal would use
+// accepts a font size.
+func TerminalSetsFontSize() bool {
+	for _, t := range terminals() {
+		if exists(t.path) {
+			return t.font != nil
+		}
+	}
+	return false
+}
+
+// ---- Konsole font ------------------------------------------------------------------
+
+// iniValue returns key's value from an ini file (first match, any section).
+func iniValue(path, key string) string {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	for _, l := range strings.Split(string(b), "\n") {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(l), key+"="); ok {
+			return strings.TrimSpace(v)
+		}
+	}
+	return ""
+}
+
+// konsoleFont is the font of Konsole's default profile, so a size change
+// keeps the user's font. Falls back to the KDE fixed font, then fontconfig's
+// "Monospace" at 10 pt.
+func konsoleFont() (family string, size int) {
+	var font string
+	if p := iniValue(filepath.Join(configHome(), "konsolerc"), "DefaultProfile"); p != "" && !strings.ContainsAny(p, "/\\") {
+		font = iniValue(filepath.Join(dataHome(), "konsole", p), "Font")
+	}
+	if font == "" {
+		font = iniValue(filepath.Join(configHome(), "kdeglobals"), "fixed")
+	}
+	family, rest, _ := strings.Cut(font, ",")
+	sizeStr, _, _ := strings.Cut(rest, ",")
+	size, err := strconv.Atoi(strings.TrimSpace(sizeStr))
+	if err != nil || size < 4 || size > 96 {
+		size = 10
+	}
+	// the family ends up in a terminal control sequence: keep it plain
+	family = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f || r == ';' || r == '=' || r == ',' || (r >= 0x80 && r < 0xa0) {
+			return -1
+		}
+		return r
+	}, family)
+	if family = strings.TrimSpace(family); family == "" || len(family) > 64 {
+		family = "Monospace"
+	}
+	return family, size
+}
+
+// KonsoleFontFamily is the font family of Konsole's default profile.
+func KonsoleFontFamily() string { f, _ := konsoleFont(); return f }
+
+// KonsoleFontSequence is the control sequence that changes the font size of
+// the Konsole session it is written to (a temporary profile change that
+// ends with the session). size 0 restores the profile's own size.
+func KonsoleFontSequence(size int) string {
+	family, def := konsoleFont()
+	if size <= 0 {
+		size = def
+	}
+	return "\x1b]50;Font=" + family + "," + strconv.Itoa(size) + "\x07"
+}
+
+// InKonsole reports whether we run inside Konsole.
+func InKonsole() bool { return os.Getenv("KONSOLE_VERSION") != "" }
 
 func startDetached(cmd *exec.Cmd) error {
 	devnull, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)

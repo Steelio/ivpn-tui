@@ -430,7 +430,7 @@ func (t *tray) openTUI() {
 	}
 	exe, err := desktop.Executable()
 	if err == nil {
-		err = desktop.OpenInTerminal(exe)
+		err = desktop.OpenInTerminal(config.Load().FontSize, exe, desktop.OwnWindowFlag)
 	}
 	if err != nil {
 		t.notify.Notify("Can't open ivpn-tui", err.Error(), false)

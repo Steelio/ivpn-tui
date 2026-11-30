@@ -170,11 +170,6 @@ func (m *Model) geoLine(r *geoResult, v6 bool) string {
 
 // ---- exposure banner ------------------------------------------------------------
 
-var sAlert = lipgloss.NewStyle().Bold(true).
-	Foreground(lipgloss.AdaptiveColor{Light: "#FFFFFF", Dark: "#1A1B26"}).Background(cBad)
-var sCaution = lipgloss.NewStyle().Bold(true).
-	Foreground(lipgloss.AdaptiveColor{Light: "#FFFFFF", Dark: "#1A1B26"}).Background(cWarn)
-
 // viewExposure is a full-width banner shown whenever traffic is not
 // protected by the VPN, so it cannot be missed on any screen.
 func (m *Model) viewExposure() string {

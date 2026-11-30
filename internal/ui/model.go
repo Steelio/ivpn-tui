@@ -19,6 +19,7 @@ import (
 	"github.com/swooski/ivpn-tui/internal/config"
 	"github.com/swooski/ivpn-tui/internal/connect"
 	"github.com/swooski/ivpn-tui/internal/daemon"
+	"github.com/swooski/ivpn-tui/internal/desktop"
 	"github.com/swooski/ivpn-tui/internal/servers"
 	"github.com/swooski/ivpn-tui/internal/textsafe"
 )
@@ -150,6 +151,9 @@ type Model struct {
 	toastID       int
 	confirm       *confirmBox
 	showHelp      bool
+	// ownWindow: we run in a terminal window ivpn-tui opened, so changing
+	// its font is ours to do (Konsole only, while running).
+	ownWindow bool
 }
 
 const (
@@ -169,9 +173,10 @@ func New(version string, cfg *config.Config) *Model {
 		cfg:     cfg,
 		trees:   map[vpn.Type]*servers.Tree{},
 		pings:   servers.Pings{},
-		spin:    spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(lipgloss.NewStyle().Foreground(cAccent))),
+		spin:    spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 		backoff: time.Second,
 	}
+	m.applyTheme()
 	m.tabs = []tab{
 		newDashboard(), newServerPicker(), newConnectionTab(), newFirewallTab(),
 		newPrivacyTab(), newSplitTab(), newAccountTab(), newSettingsTab(),
@@ -680,11 +685,27 @@ func (m *Model) View() string {
 	if warn != "" {
 		parts = append(parts, warn)
 	}
-	return lipgloss.JoinVertical(lipgloss.Left, append(parts, status, hints)...)
+	frame := lipgloss.JoinVertical(lipgloss.Left, append(parts, status, hints)...)
+	if boldText {
+		frame = emboldenAll(frame)
+	}
+	return frame
+}
+
+// SetOwnWindow tells the UI it runs in a terminal window ivpn-tui opened.
+func (m *Model) SetOwnWindow(v bool) { m.ownWindow = v }
+
+// liveFont reports whether a font size change can be applied right now.
+func (m *Model) liveFont() bool { return m.ownWindow && desktop.InKonsole() }
+
+// applyTheme rebuilds the styles after an appearance setting changes.
+func (m *Model) applyTheme() {
+	applyTheme(m.cfg)
+	m.spin.Style = lipgloss.NewStyle().Foreground(cAccent)
 }
 
 func (m *Model) viewTabs() string {
-	brand := lipgloss.NewStyle().Bold(true).Foreground(cTabActv).Background(cAccent).Padding(0, 1).Render("IVPN")
+	brand := sBrand.Render("IVPN")
 	parts := []string{brand, " "}
 	for i, t := range m.tabs {
 		label := fmt.Sprintf("%d %s", i+1, t.title())

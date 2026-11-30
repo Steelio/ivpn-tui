@@ -21,6 +21,18 @@ type Config struct {
 	// 0 = default (10), -1 = never.
 	EAALockMinutes int `json:"eaa_lock_minutes"`
 
+	// Appearance.
+	// Theme is a built-in theme id ("default", "high-contrast", ...).
+	Theme string `json:"theme,omitempty"`
+	// Colors overrides single theme colors by role ("muted": "#D0D0D0" or "250").
+	Colors map[string]string `json:"colors,omitempty"`
+	// BoldText draws all text in bold.
+	BoldText bool `json:"bold_text,omitempty"`
+	// FontSize (points) for terminal windows ivpn-tui opens itself; 0 = the terminal's default.
+	FontSize int `json:"font_size,omitempty"`
+	// DashboardWidth of the dashboard card in columns: 0 = fit the content, -1 = full width.
+	DashboardWidth int `json:"dashboard_width,omitempty"`
+
 	path string
 }
 
@@ -41,7 +53,11 @@ func Load() *Config {
 	return c
 }
 
+// Save writes the config. A Config not made by Load (tests) is not saved.
 func (c *Config) Save() error {
+	if c.path == "" {
+		return nil
+	}
 	if err := os.MkdirAll(filepath.Dir(c.path), 0o700); err != nil {
 		return err
 	}
