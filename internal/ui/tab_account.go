@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -20,12 +21,13 @@ func newAccountTab() *form {
 	return f
 }
 
-// maskID hides most of the account ID: it is a login credential.
+// maskID hides the account ID completely: it is the only login credential,
+// so even a few characters shown would weaken it. Only the format remains.
 func maskID(id string) string {
-	if len(id) <= 6 {
-		return "••••"
+	if strings.HasPrefix(id, "i-") {
+		return "i-••••-••••-••••"
 	}
-	return id[:6] + "••••-••••"
+	return "••••••••••••"
 }
 
 func refreshHello(m *Model) tea.Cmd {

@@ -17,6 +17,9 @@ type Config struct {
 	HideSensitive bool `json:"hide_sensitive"`
 	// NoAutoPing skips pinging every server at startup.
 	NoAutoPing bool `json:"no_auto_ping"`
+	// EAALockMinutes forgets the EAA password after this much inactivity:
+	// 0 = default (10), -1 = never.
+	EAALockMinutes int `json:"eaa_lock_minutes"`
 
 	path string
 }
@@ -51,6 +54,14 @@ func (c *Config) Save() error {
 		return err
 	}
 	return os.Rename(tmp, c.path)
+}
+
+// EAALockAfter returns the inactivity lock in minutes, or -1 for never.
+func (c *Config) EAALockAfter() int {
+	if c.EAALockMinutes == 0 {
+		return 10
+	}
+	return c.EAALockMinutes
 }
 
 func (c *Config) IsFavorite(id string) bool {

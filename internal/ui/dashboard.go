@@ -151,7 +151,7 @@ func (d *dashboard) view(m *Model, w, h int) string {
 		}
 	} else {
 		if m.conn.lastErr != "" {
-			lines = append(lines, kv("Last error", sBad.Render(m.conn.lastErr)), "")
+			lines = append(lines, kv("Last error", m.priv(sBad.Render(m.conn.lastErr))), "")
 		}
 		entry, exit := connect.Current(m.defaults, m.info)
 		next := sMuted.Render("none yet: pick one on the Servers screen")
@@ -176,7 +176,8 @@ func (d *dashboard) view(m *Model, w, h int) string {
 
 	lines = append(lines, "")
 	if m.geo.checking > 0 || m.geo.v4 != nil || m.geo.v6 != nil {
-		lines = append(lines, kv("Public IPv4", m.geoLine(m.geo.v4, false)), kv("Public IPv6", m.geoLine(m.geo.v6, true)), "")
+		lines = append(lines, kv("Public IPv4", m.geoLine(m.geo.v4, false)), kv("Public IPv6", m.geoLine(m.geo.v6, true)),
+			kv("DNS", m.dnsLine()), "")
 	} else {
 		lines = append(lines, kv("Leak check", sMuted.Render("press ")+sKey.Render("i")+sMuted.Render(" to see what websites see")), "")
 	}

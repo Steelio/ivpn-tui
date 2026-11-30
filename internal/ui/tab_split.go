@@ -114,7 +114,7 @@ func splitRows(m *Model) []row {
 		}
 		rows = append(rows, row{
 			label: fmt.Sprintf("pid %d", a.Pid),
-			value: name,
+			value: m.priv(name),
 			help:  "Enter removes this process from the split tunnel (it keeps running, back in the VPN).",
 			activate: func() tea.Cmd {
 				return m.ask(fmt.Sprintf("Remove pid %d from the split tunnel?", a.Pid), func() tea.Cmd {

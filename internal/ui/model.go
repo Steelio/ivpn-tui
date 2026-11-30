@@ -20,6 +20,7 @@ import (
 	"github.com/swooski/ivpn-tui/internal/connect"
 	"github.com/swooski/ivpn-tui/internal/daemon"
 	"github.com/swooski/ivpn-tui/internal/servers"
+	"github.com/swooski/ivpn-tui/internal/textsafe"
 )
 
 // tab is one top-level screen.
@@ -125,8 +126,9 @@ type Model struct {
 
 	// Enhanced App Authentication: the secret hash survives daemon redials
 	// (memory only); eaa is the open password prompt, if any.
-	eaaSecret string
-	eaa       *eaaPrompt
+	eaaSecret    string
+	eaa          *eaaPrompt
+	lastActivity time.Time // last key press, for the EAA inactivity lock
 
 	// leak check results; cleared whenever the connection changes
 	geo geoState
@@ -240,7 +242,7 @@ func (b *opBuilder) cmd() tea.Cmd {
 
 func (m *Model) flash(s string, isErr bool) tea.Cmd {
 	m.toastID++
-	m.toast, m.toastErr = s, isErr
+	m.toast, m.toastErr = textsafe.Clean(s), isErr // errors may carry outside text
 	id := m.toastID
 	d := 4 * time.Second
 	if isErr {
@@ -305,11 +307,11 @@ func (m *Model) connectTo(entry connect.Target) tea.Cmd {
 	}
 	do := func() tea.Cmd {
 		m.pending = nil // params already include it; the daemon stores them on connect
-		return m.op("Connecting to "+name, func(c *daemon.Client) error { return c.Connect(params) }).
+		return m.op("Connecting to "+m.privName(name), func(c *daemon.Client) error { return c.Connect(params) }).
 			refetch().cmd()
 	}
 	if m.isConnected() {
-		return m.ask("Reconnect to "+name+"?\nThe current VPN connection drops while switching.", do)
+		return m.ask("Reconnect to "+m.privName(name)+"?\nThe current VPN connection drops while switching.", do)
 	}
 	return do()
 }
@@ -351,7 +353,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 
 	case tickMsg:
-		return m, tick() // re-render for uptime / pause countdown
+		return m, tea.Batch(tick(), m.autoLockEAA()) // also re-renders uptime / pause countdown
 
 	case toastClearMsg:
 		if msg.id == m.toastID {
@@ -361,7 +363,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case dialMsg:
 		if msg.err != nil {
-			m.daemonUp, m.dialErr = false, msg.err.Error()
+			m.daemonUp, m.dialErr = false, textsafe.Clean(msg.err.Error())
 			d := m.backoff
 			if m.backoff < 16*time.Second {
 				m.backoff *= 2
@@ -433,7 +435,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func cleanErr(err error) string {
-	s := err.Error()
+	s := textsafe.Clean(err.Error())
 	// ivpnclient errors are often "x: y: z"; the innermost part is the useful one
 	if i := strings.LastIndex(s, ": "); i > 0 && len(s)-i > 12 {
 		return s[i+2:]
@@ -477,7 +479,11 @@ func (m *Model) handleEvent(ev any) tea.Cmd {
 		}
 		if e.Failure && !e.IsStateInfo {
 			m.conn.lastErr = e.ReasonDescription
-			return tea.Batch(refetch, m.flash("Disconnected: "+e.ReasonDescription, true))
+			reason := e.ReasonDescription
+			if m.hidden() {
+				reason = "details hidden (H to show)" // may name the server or its IP
+			}
+			return tea.Batch(refetch, m.flash("Disconnected: "+reason, true))
 		}
 		if prev == vpn.CONNECTED && !e.IsStateInfo {
 			return tea.Batch(refetch, m.flash("Disconnected", false))
@@ -556,6 +562,7 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 	if k.String() == "ctrl+c" {
 		return m.quit()
 	}
+	m.lastActivity = time.Now()
 	if m.eaa != nil {
 		switch k.String() {
 		case "esc":
@@ -574,7 +581,7 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 	}
 	if m.confirm != nil {
 		switch k.String() {
-		case "y", "Y", "enter":
+		case "y", "Y": // never enter: a double tap must not confirm a disconnect
 			yes := m.confirm.yes
 			m.confirm = nil
 			return yes()
@@ -605,6 +612,10 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 			return m.toggleConnection()
 		case "H":
 			return m.toggleHidden()
+		case "L":
+			if m.hello.ParanoidMode.IsEnabled {
+				return m.lockEAA("EAA locked: the password is needed for the next change")
+			}
 		case "1", "2", "3", "4", "5", "6", "7", "8":
 			m.active = int(k.String()[0] - '1')
 			return nil
@@ -798,6 +809,7 @@ func (m *Model) viewHelp() string {
 		row("1-8, tab", "switch screen"),
 		row("c", "connect to last server / disconnect"),
 		row("H", "hide IPs and locations on screen (for screen sharing)"),
+		row("L", "lock: forget the EAA password now"),
 		row("?", "this help"),
 		row("q, ctrl+c", "quit (VPN and firewall stay as they are)"),
 		"",

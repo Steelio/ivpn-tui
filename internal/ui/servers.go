@@ -337,7 +337,7 @@ func (p *serverPicker) choose(m *Model, ci []*servers.City, hs []*servers.Host) 
 		}
 		m.exit = target
 		p.pickExit = false
-		msg := "Exit set to " + city.Name
+		msg := "Exit set to " + m.privName(city.Name)
 		if m.isConnected() {
 			return tea.Batch(m.flash(msg, false), m.reconnectWithExit())
 		}
@@ -367,9 +367,9 @@ func (p *serverPicker) toggleFav(m *Model, ci []*servers.City, hs []*servers.Hos
 	on := m.cfg.ToggleFavorite(id)
 	_ = m.cfg.Save()
 	if on {
-		return m.flash("★ "+name+" added to favorites", false)
+		return m.flash("★ "+m.privName(name)+" added to favorites", false)
 	}
-	return m.flash(name+" removed from favorites", false)
+	return m.flash(m.privName(name)+" removed from favorites", false)
 }
 
 // ---- view ----------------------------------------------------------------------

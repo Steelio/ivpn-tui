@@ -10,8 +10,10 @@ import (
 	"github.com/ivpn/desktop-app/daemon/protocol/types"
 	"github.com/ivpn/desktop-app/daemon/vpn"
 
+	"github.com/ivpn/desktop-app/daemon/protocol/ivpnclient"
 	"github.com/swooski/ivpn-tui/internal/config"
 	"github.com/swooski/ivpn-tui/internal/daemon"
+	"github.com/swooski/ivpn-tui/internal/dnscheck"
 )
 
 func runes(s string) tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)} }
@@ -139,4 +141,57 @@ func TestHideModeMasksDashboard(t *testing.T) {
 	if !strings.Contains(m.View(), "198.44.133.198") {
 		t.Fatal("expected server IP when not hidden")
 	}
+}
+
+func TestEnterNeverConfirms(t *testing.T) {
+	m := New("test", &config.Config{})
+	ran := false
+	m.ask("Disconnect?", func() tea.Cmd { ran = true; return nil })
+	m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	if ran || m.confirm == nil {
+		t.Fatal("enter must not confirm")
+	}
+	m.handleKey(runes("y"))
+	if !ran {
+		t.Fatal("y should confirm")
+	}
+}
+
+func TestHideModeMessages(t *testing.T) {
+	m := New("test", &config.Config{HideSensitive: true})
+	m.conn = connState{state: vpn.CONNECTED}
+	m.handleEvent(daemon.DisconnectedEvent{DisconnectedResp: disconnected("handshake with 198.44.133.198 failed")})
+	if strings.Contains(m.toast, "198.44") {
+		t.Fatalf("toast leaks the reason: %q", m.toast)
+	}
+	if got := m.privName("Phoenix"); strings.Contains(got, "Phoenix") {
+		t.Fatal("privName leaks")
+	}
+	if strings.Contains(maskID("i-GY2N-ABCD-EFGH"), "GY2N") {
+		t.Fatal("account id prefix shown")
+	}
+}
+
+func TestDNSLine(t *testing.T) {
+	m := New("test", &config.Config{})
+	m.conn = connState{state: vpn.CONNECTED, connected: &types.ConnectedResp{}}
+	m.geo.dns = &dnscheck.Result{OK: true, VPN: []string{"10.0.254.18"}}
+	if !strings.Contains(m.dnsLine(), "all lookups via the VPN") || m.leaking() {
+		t.Fatal("safe DNS misreported")
+	}
+	m.geo.dns = &dnscheck.Result{Leaks: []string{"lookups can go via wlp4s0"}}
+	if !m.leaking() || !strings.Contains(m.viewExposureFor(), "LEAK") {
+		t.Fatal("DNS leak should raise the leak banner")
+	}
+}
+
+func disconnected(reason string) ivpnclient.DisconnectedResp {
+	return ivpnclient.DisconnectedResp{Failure: true, ReasonDescription: reason}
+}
+
+// viewExposureFor renders the banner with the state a test set up.
+func (m *Model) viewExposureFor() string {
+	m.daemonUp, m.haveFW, m.width = true, true, 120
+	return m.viewExposure()
 }

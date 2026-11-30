@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -86,6 +87,31 @@ func securityRows(m *Model, f *form) []row {
 		}
 	}
 
+	lockOpts := []int{5, 10, 30, -1}
+	lockName := func(n int) string {
+		if n < 0 {
+			return "never"
+		}
+		return fmt.Sprintf("%d minutes", n)
+	}
+	cur := m.cfg.EAALockAfter()
+	cycleLock := func(d int) func() tea.Cmd {
+		return func() tea.Cmd {
+			m.cfg.EAALockMinutes = cycle(lockOpts, cur, d)
+			_ = m.cfg.Save()
+			return nil
+		}
+	}
+	lock := row{
+		label:    "Forget EAA password after",
+		value:    lockName(cur) + sMuted.Render(" idle"),
+		help:     "How long this app remembers your EAA password without a key press. L locks immediately.",
+		activate: cycleLock(1), left: cycleLock(-1), right: cycleLock(1),
+	}
+	if !on {
+		lock.disabled = "Only applies when app authentication is on"
+	}
+
 	ping := row{
 		label: "Ping servers at startup",
 		value: onOff(!m.cfg.NoAutoPing),
@@ -102,7 +128,7 @@ func securityRows(m *Model, f *form) []row {
 		help:     "Masks addresses, locations and server names on screen, for screen sharing. Shortcut: H on any screen.",
 		activate: m.toggleHidden,
 	}
-	return []row{section("Security"), eaa, section("This app"), hide, ping}
+	return []row{section("Security"), eaa, lock, section("This app"), hide, ping}
 }
 
 func ssids(nets []preferences.WiFiNetwork, trusted bool) []string {
@@ -198,7 +224,7 @@ func settingsRows(m *Model) []row {
 	}
 	listRow := func(trusted bool) row {
 		cur := strings.Join(ssids(w.Networks, trusted), ", ")
-		val, label := cur, "Untrusted networks"
+		val, label := m.priv(cur), "Untrusted networks"
 		if trusted {
 			label = "Trusted networks"
 		}

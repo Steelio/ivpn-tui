@@ -28,6 +28,8 @@ import (
 	"github.com/ivpn/desktop-app/daemon/service/preferences"
 	service_types "github.com/ivpn/desktop-app/daemon/service/types"
 	"github.com/ivpn/desktop-app/daemon/vpn"
+
+	"github.com/swooski/ivpn-tui/internal/textsafe"
 )
 
 const defaultTimeout = 30 * time.Second
@@ -73,9 +75,12 @@ type Client struct {
 
 	// EAA: only the PBKDF2 hash of the password is ever kept, never the
 	// password itself (same derivation as the official clients).
+	// eaaMu guards the hash and is only held briefly (the UI reads it).
+	// promptMu serializes password prompts and is held while the user types.
 	eaaMu     sync.Mutex
 	eaaHash   string
 	eaaHashAt time.Time
+	promptMu  sync.Mutex
 }
 
 // HashEAAPassword derives the secret the daemon expects for an EAA password.
@@ -104,14 +109,26 @@ func (cl *Client) setEAASecret(hash string) {
 	cl.c.SetParanoidModeSecret(hash)
 }
 
+// ForgetEAA drops the remembered EAA secret; the next protected request
+// asks for the password again.
+func (cl *Client) ForgetEAA() {
+	cl.eaaMu.Lock()
+	cl.eaaHash, cl.eaaHashAt = "", time.Time{}
+	cl.eaaMu.Unlock()
+	cl.c.SetParanoidModeSecret("")
+}
+
 // askEAA is ivpnclient's callback for a rejected EAA secret. It runs on the
 // goroutine of the failing request, so blocking here until the user answers
 // is fine; ivpnclient retries the request once with the new secret.
 func (cl *Client) askEAA() (string, bool, error) {
+	cl.promptMu.Lock()
+	defer cl.promptMu.Unlock()
 	cl.eaaMu.Lock()
-	defer cl.eaaMu.Unlock()
-	if cl.eaaHash != "" && time.Since(cl.eaaHashAt) < eaaReuseWindow {
-		return cl.eaaHash, false, nil // just entered for a parallel request
+	recent, at := cl.eaaHash, cl.eaaHashAt
+	cl.eaaMu.Unlock()
+	if recent != "" && time.Since(at) < eaaReuseWindow {
+		return recent, false, nil // just entered for a parallel request
 	}
 	reply := make(chan EAAReply, 1)
 	select {
@@ -128,8 +145,11 @@ func (cl *Client) askEAA() (string, bool, error) {
 	if r.Cancel || r.Password == "" {
 		return "", false, ErrEAACancelled
 	}
-	cl.eaaHash, cl.eaaHashAt = HashEAAPassword(r.Password), time.Now()
-	return cl.eaaHash, false, nil
+	hash := HashEAAPassword(r.Password)
+	cl.eaaMu.Lock()
+	cl.eaaHash, cl.eaaHashAt = hash, time.Now()
+	cl.eaaMu.Unlock()
+	return hash, false, nil
 }
 
 // Dial connects to the daemon, subscribes to every message and sends Hello.
@@ -151,6 +171,11 @@ func Dial(appVersion, eaaSecret string) (*Client, error) {
 	}
 	if err := ic.Connect(5 * time.Second); err != nil {
 		return nil, fmt.Errorf("cannot reach IVPN daemon (is ivpn-service running?): %w", err)
+	}
+	// nothing has been sent yet: make sure root is on the other end
+	if err := verifyDaemonPeer(int(ic.GetLocalPort())); err != nil {
+		ic.Disconnect()
+		return nil, err
 	}
 
 	// Called on ivpnclient's receive goroutine with its lock held: never block.
@@ -220,6 +245,8 @@ func decode(name, data string) any {
 	if err := json.Unmarshal([]byte(data), target); err != nil {
 		return nil
 	}
+	// Strip terminal control sequences from every string before the UI sees it.
+	textsafe.CleanStruct(target)
 	// Dereference so the UI type-switches on values.
 	switch t := target.(type) {
 	case *HelloEvent:
@@ -384,7 +411,7 @@ func (cl *Client) Login(accountID string, force bool, totp string) (LoginResult,
 	if err := cl.c.SendRecvTimeOut(&req, &resp, 60*time.Second); err != nil {
 		return LoginResult{}, err
 	}
-	return LoginResult{APIStatus: resp.APIStatus, Message: resp.APIErrorMessage}, nil
+	return LoginResult{APIStatus: resp.APIStatus, Message: textsafe.Clean(resp.APIErrorMessage)}, nil
 }
 
 func (cl *Client) Logout(disableFirewall bool) error {
@@ -570,5 +597,6 @@ func (cl *Client) GeoLookup(ipv6 bool) (GeoInfo, error) {
 	if err := json.Unmarshal([]byte(resp.ResponseData), &g); err != nil {
 		return GeoInfo{}, fmt.Errorf("unexpected geo-lookup answer: %w", err)
 	}
+	textsafe.CleanStruct(&g)
 	return g, nil
 }
