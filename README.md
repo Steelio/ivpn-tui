@@ -6,6 +6,23 @@ about 8 MB, no runtime dependencies beyond the IVPN service itself.
 
 > Unofficial project, not affiliated with or endorsed by IVPN.
 
+![Dashboard: connected to Zurich over WireGuard, with public IP, DNS and firewall status](docs/screenshots/dashboard.png)
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/servers.png" alt="Server picker with countries, cities and servers, showing load and ping"></td>
+    <td><img src="docs/screenshots/themes.png" alt="Theme list previewing the Gruvbox theme"></td>
+    <td><img src="docs/screenshots/color-picker.png" alt="Color picker with swatches and hue, saturation and lightness sliders"></td>
+  </tr>
+  <tr>
+    <td align="center">Server picker</td>
+    <td align="center">Themes</td>
+    <td align="center">Color picker</td>
+  </tr>
+</table>
+
+Screenshots use made-up demo data.
+
 ## Features
 
 - **Dashboard** with connection state, location, tunnel and public IPs, and an
