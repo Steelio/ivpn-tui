@@ -140,7 +140,11 @@ func TestRenderAllTabs(t *testing.T) {
 			for i := range m.tabs {
 				m.active = i
 				_ = m.View()
-				if f, ok := m.tabs[i].(*form); ok {
+				f, ok := m.tabs[i].(*form)
+				if a, isA := m.tabs[i].(*appearanceTab); isA {
+					f, ok = a.form, true
+				}
+				if ok {
 					rows := f.rows(m)
 					for range rows {
 						f.update(m, tea.KeyMsg{Type: tea.KeyDown})

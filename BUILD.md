@@ -1,8 +1,8 @@
 # Building ivpn-tui
 
-ivpn-tui is a lightweight terminal UI and tray icon for the IVPN daemon on
-Linux, as an alternative to the official Electron app. It is an unofficial
-project and is not affiliated with or endorsed by IVPN.
+ivpn-tui is a terminal UI and tray icon for the IVPN daemon on Linux (see
+the [README](README.md) for what it does). It is an unofficial project and
+is not affiliated with or endorsed by IVPN.
 
 It talks to the IVPN service that the official IVPN package installs, so
 **the IVPN app for Linux must be installed first**. ivpn-tui replaces only
@@ -161,7 +161,7 @@ ivpn-tui
 - Log in on the **Account** screen (key `7`) if you haven't already done so
   with the official app.
 - Press `?` for all keys.
-- Optional: in **Settings → This app**, turn on
+- Optional: in **Settings → This app** (key `8`), turn on
   - **Tray icon at login**: a tray icon with status and quick actions,
     started now and at every login;
   - **App menu entry**: ivpn-tui in your application menu. Started that
@@ -169,12 +169,25 @@ ivpn-tui
 
 You can also start the tray yourself with `ivpn-tui tray`.
 
-To make the screen easier to read, see **Settings → Appearance**:
+To make the screen easier to read, open the **Appearance** screen (key `9`):
 
-- **Theme**: Default, High contrast, Color-blind friendly, Terminal colors
-  (follows your terminal's palette) or No color.
-- **Colors**: override any single color with `#RRGGBB`, `#RGB` or a
-  terminal color number `0`–`255`. Empty input goes back to the theme's color.
+- **Theme**: Enter lists all themes with their colors, and moving through
+  the list previews each one (`←→` on the row cycles them too):
+  - for readability: Default, High contrast, Color-blind friendly, Low light
+    (dim, for night), Terminal colors (follows your terminal's palette) and
+    No color;
+  - color schemes: Nord, Dracula, Gruvbox, Solarized, Catppuccin, Rosé Pine,
+    Ocean, Amber and Green phosphor.
+
+  Every theme has a light and a dark variant that follows your terminal's
+  background. The named schemes look best with the matching terminal theme.
+  Custom colors stay on top of whichever theme you pick.
+- **Colors**: change any single color with the color picker (Enter on a
+  color). Pick a swatch with the arrow keys, or move down to the hue,
+  saturation and lightness sliders to fine-tune it (Shift for bigger steps).
+  The whole screen previews the color as you go; Enter saves, Esc cancels.
+  Press `#` to type `#RRGGBB`, `#RGB` or a terminal color number `0`–`255`,
+  and `t` to go back to the theme's color.
 - **Bold text**: draws all text in bold.
 - **Font size**: used for the terminal window ivpn-tui opens itself (app
   menu, tray). In Konsole that window also changes size live. A terminal

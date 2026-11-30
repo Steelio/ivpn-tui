@@ -30,14 +30,14 @@ func ad(light, dark string) lipgloss.AdaptiveColor {
 var themes = []themeDef{
 	{"default", "Default", "Soft colors that follow your terminal's light or dark background.", palette{
 		accent: ad("#3B5BDB", "#7AA2F7"), good: ad("#2B8A3E", "#9ECE6A"), warn: ad("#C77C02", "#E0AF68"),
-		bad: ad("#C92A2A", "#F7768E"), muted: ad("#868E96", "#565F89"), text: ad("#212529", "#C0CAF5"),
-		subtle: ad("#DEE2E6", "#2F334D"), selBg: ad("#DBE4FF", "#283457"), fav: ad("#E67700", "#FF9E64"),
+		bad: ad("#C92A2A", "#F7768E"), muted: ad("#868E96", "#6B739C"), text: ad("#212529", "#C0CAF5"),
+		subtle: ad("#DEE2E6", "#2F334D"), selBg: ad("#DBE4FF", "#283457"), fav: ad("#D06A00", "#FF9E64"),
 		barBg: ad("#F1F3F5", "#1F2335"), onAccent: ad("#FFFFFF", "#1A1B26"),
 	}},
 	{"high-contrast", "High contrast", "Brighter text and strong colors for easier reading.", palette{
 		accent: ad("#0033CC", "#82AAFF"), good: ad("#006400", "#5AF78E"), warn: ad("#8A4B00", "#FFD75F"),
 		bad: ad("#B00000", "#FF5F5F"), muted: ad("#3C3C3C", "#D0D0D0"), text: ad("#000000", "#FFFFFF"),
-		subtle: ad("#555555", "#9E9E9E"), selBg: ad("#FFE066", "#005FAF"), fav: ad("#A04000", "#FFAF00"),
+		subtle: ad("#767676", "#6E6E6E"), selBg: ad("#FFE066", "#005FAF"), fav: ad("#A04000", "#FFAF00"),
 		barBg: ad("#E0E0E0", "#262626"), onAccent: ad("#FFFFFF", "#000000"),
 	}},
 	{"colorblind", "Color-blind friendly", "Blue for good and orange for bad instead of green and red (Okabe-Ito colors).", palette{
@@ -56,6 +56,69 @@ var themes = []themeDef{
 		accent: lipgloss.NoColor{}, good: lipgloss.NoColor{}, warn: lipgloss.NoColor{}, bad: lipgloss.NoColor{},
 		muted: lipgloss.NoColor{}, text: lipgloss.NoColor{}, subtle: lipgloss.NoColor{}, selBg: lipgloss.NoColor{},
 		fav: lipgloss.NoColor{}, barBg: lipgloss.NoColor{}, onAccent: lipgloss.NoColor{}, mono: true,
+	}},
+	// Popular color schemes. Like Default, each has a light and a dark
+	// variant that follows the terminal's background; a few colors are
+	// darkened or lightened from the originals so text stays readable.
+	{"nord", "Nord", "Nord's cool arctic blues. Looks best with a Nord terminal background.", palette{
+		accent: ad("#4C6A92", "#88C0D0"), good: ad("#4C7A34", "#A3BE8C"), warn: ad("#8F6400", "#EBCB8B"),
+		bad: ad("#A8323E", "#BF616A"), muted: ad("#5F6B80", "#8892A6"), text: ad("#2E3440", "#D8DEE9"),
+		subtle: ad("#C5CDDB", "#4C566A"), selBg: ad("#D8DEE9", "#434C5E"), fav: ad("#A6501F", "#D08770"),
+		barBg: ad("#E5E9F0", "#3B4252"), onAccent: ad("#FFFFFF", "#2E3440"),
+	}},
+	{"dracula", "Dracula", "Dracula's vivid purple, pink and green. Looks best with a dark Dracula background.", palette{
+		accent: ad("#644AC9", "#BD93F9"), good: ad("#14710A", "#50FA7B"), warn: ad("#7A6512", "#F1FA8C"),
+		bad: ad("#C02A1F", "#FF5555"), muted: ad("#5F5A8F", "#8890BE"), text: ad("#1F1F1F", "#F8F8F2"),
+		subtle: ad("#CFCFDE", "#44475A"), selBg: ad("#DCD8F5", "#44475A"), fav: ad("#A34D14", "#FFB86C"),
+		barBg: ad("#EDEDF2", "#21222C"), onAccent: ad("#FFFFFF", "#282A36"),
+	}},
+	{"gruvbox", "Gruvbox", "Gruvbox's warm retro tones. Looks best with a Gruvbox background.", palette{
+		accent: ad("#076678", "#83A598"), good: ad("#5F5C0A", "#B8BB26"), warn: ad("#8F5C0E", "#FABD2F"),
+		bad: ad("#9D0006", "#FB4934"), muted: ad("#6E625A", "#A89984"), text: ad("#3C3836", "#EBDBB2"),
+		subtle: ad("#D5C4A1", "#665C54"), selBg: ad("#EBDBB2", "#504945"), fav: ad("#AF3A03", "#FE8019"),
+		barBg: ad("#F2E5BC", "#32302F"), onAccent: ad("#FBF1C7", "#282828"),
+	}},
+	{"solarized", "Solarized", "Solarized's calm low-glare colors. Looks best with a Solarized background.", palette{
+		accent: ad("#1F6FA8", "#268BD2"), good: ad("#5E6D00", "#859900"), warn: ad("#8A6900", "#B58900"),
+		bad: ad("#B52825", "#DC322F"), muted: ad("#5E7178", "#839496"), text: ad("#073642", "#EEE8D5"),
+		subtle: ad("#D9D2BE", "#2F525C"), selBg: ad("#EEE8D5", "#0E4552"), fav: ad("#A83C12", "#CB4B16"),
+		barBg: ad("#EEE8D5", "#073642"), onAccent: ad("#FDF6E3", "#002B36"),
+	}},
+	{"catppuccin", "Catppuccin", "Catppuccin's soft pastels (Latte on light, Mocha on dark).", palette{
+		accent: ad("#1E56D6", "#89B4FA"), good: ad("#2E7A1F", "#A6E3A1"), warn: ad("#9A5B05", "#F9E2AF"),
+		bad: ad("#C20E35", "#F38BA8"), muted: ad("#5C5F77", "#9399B2"), text: ad("#4C4F69", "#CDD6F4"),
+		subtle: ad("#BCC0CC", "#585B70"), selBg: ad("#CCD0DA", "#45475A"), fav: ad("#B84A08", "#FAB387"),
+		barBg: ad("#E6E9EF", "#181825"), onAccent: ad("#EFF1F5", "#1E1E2E"),
+	}},
+	{"rose-pine", "Rosé Pine", "Rosé Pine's muted rose and pine (Dawn on light, Main on dark).", palette{
+		accent: ad("#6E5A8A", "#C4A7E7"), good: ad("#286983", "#9CCFD8"), warn: ad("#8F5A10", "#F6C177"),
+		bad: ad("#A33E5C", "#EB6F92"), muted: ad("#6E6A86", "#908CAA"), text: ad("#575279", "#E0DEF4"),
+		subtle: ad("#DFDAD9", "#403D52"), selBg: ad("#EFE5DC", "#403D52"), fav: ad("#B4554F", "#EBBCBA"),
+		barBg: ad("#F2E9E1", "#1F1D2E"), onAccent: ad("#FAF4ED", "#191724"),
+	}},
+	{"ocean", "Ocean", "Deep blues and sea greens.", palette{
+		accent: ad("#0B6FA4", "#4FC3F7"), good: ad("#0D7366", "#4DD0B8"), warn: ad("#8A5800", "#FFCA6B"),
+		bad: ad("#B82E45", "#FF7A85"), muted: ad("#557086", "#7896AE"), text: ad("#13293D", "#D6E6F2"),
+		subtle: ad("#C9DCEA", "#2A4459"), selBg: ad("#D4E8F7", "#1E3A52"), fav: ad("#A8481A", "#FFA36B"),
+		barBg: ad("#E6F0F7", "#12273A"), onAccent: ad("#FFFFFF", "#0B1A26"),
+	}},
+	{"amber", "Amber", "Retro amber terminal. Status still uses distinct shapes (● ○ ❚❚) and a red-orange for problems.", palette{
+		accent: ad("#7A4A00", "#FFC940"), good: ad("#5E4A00", "#FFD580"), warn: ad("#8F4600", "#FF9A1F"),
+		bad: ad("#A82800", "#FF6A33"), muted: ad("#7F6038", "#B88A3A"), text: ad("#4A2F00", "#FFB000"),
+		subtle: ad("#E0C9A0", "#5C3D00"), selBg: ad("#F5E3C0", "#3D2900"), fav: ad("#8F5800", "#FFE0A0"),
+		barBg: ad("#F7EBD3", "#2A1C00"), onAccent: ad("#FFF8EC", "#1A1100"),
+	}},
+	{"phosphor", "Green phosphor", "Retro green terminal. Status still uses distinct shapes (● ○ ❚❚) and red-orange for problems.", palette{
+		accent: ad("#0B6B2A", "#66FF99"), good: ad("#1A5E29", "#A6FFC0"), warn: ad("#5E5E00", "#D4FF4D"),
+		bad: ad("#A8231C", "#FF6B4D"), muted: ad("#4A7056", "#2EB85A"), text: ad("#0B4D1E", "#33FF66"),
+		subtle: ad("#C2E0CB", "#145C2A"), selBg: ad("#D6F0DC", "#0D3319"), fav: ad("#4F6B00", "#C4FF66"),
+		barBg: ad("#E8F5EB", "#08220F"), onAccent: ad("#F5FFF7", "#001A08"),
+	}},
+	{"low-light", "Low light", "Dim, low-saturation colors for working at night.", palette{
+		accent: ad("#4A6582", "#7F9AB8"), good: ad("#45704A", "#7FA37F"), warn: ad("#7A6330", "#B8A06B"),
+		bad: ad("#8A4545", "#B87878"), muted: ad("#6E6E6E", "#6E6E6E"), text: ad("#3F3F3F", "#9A9A9A"),
+		subtle: ad("#D5D5D5", "#383838"), selBg: ad("#E3E3E3", "#2C2C2C"), fav: ad("#7E5A33", "#B8916B"),
+		barBg: ad("#EDEDED", "#1C1C1C"), onAccent: ad("#F7F7F7", "#141414"),
 	}},
 }
 

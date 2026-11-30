@@ -1,26 +1,28 @@
 # ivpn-tui
 
-A lightweight terminal UI and tray icon for the [IVPN](https://www.ivpn.net)
-daemon on Linux, as an alternative to the official Electron app. One static
-binary of about 8 MB, no runtime dependencies beyond the IVPN service itself.
+A terminal UI and tray icon for the [IVPN](https://www.ivpn.net) daemon on
+Linux, as an alternative to the official Electron app. One static binary of
+about 8 MB, no runtime dependencies beyond the IVPN service itself.
 
 > Unofficial project, not affiliated with or endorsed by IVPN.
 
 ## Features
 
-- **Dashboard** with connection state, location, tunnel and public IPs, and an exposure banner
-  when traffic could leave outside the tunnel.
+- **Dashboard** with connection state, location, tunnel and public IPs, and an
+  exposure banner when traffic could leave outside the tunnel.
 - **Connection, Firewall, Privacy, Split tunnel, Account and Settings** screens
-  covering the daemon's options: WireGuard/OpenVPN, multi-hop, always-on
-  firewall, AntiTracker, split-tunnel apps, and more.
+  covering the daemon's options, including WireGuard/OpenVPN, multi-hop,
+  always-on firewall, AntiTracker and split-tunnel apps.
 - **Server picker** with search and favorites.
 - **Leak check** (routing and, with systemd-resolved, DNS).
 - **Hide mode** to blank sensitive details, and support for IVPN's
   Enhanced App Authentication (EAA).
 - **Tray icon** (`ivpn-tui tray`) with status and quick actions, optionally
   started at login.
-- **Accessibility**: high-contrast, color-blind friendly, terminal-palette and
-  no-color themes, per-color overrides, bold text and font size.
+- **Appearance**: 15 themes (high contrast, color-blind friendly, low light,
+  Nord, Dracula, Gruvbox, Solarized, Catppuccin and more), a color picker
+  with swatches, HSL sliders and live preview for any single color, bold text
+  and font size.
 - Hardened against terminal-escape injection and daemon impostors on the
   service port.
 

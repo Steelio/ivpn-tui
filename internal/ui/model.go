@@ -165,6 +165,7 @@ const (
 	tabSplit
 	tabAccount
 	tabSettings
+	tabAppearance
 )
 
 func New(version string, cfg *config.Config) *Model {
@@ -179,7 +180,7 @@ func New(version string, cfg *config.Config) *Model {
 	m.applyTheme()
 	m.tabs = []tab{
 		newDashboard(), newServerPicker(), newConnectionTab(), newFirewallTab(),
-		newPrivacyTab(), newSplitTab(), newAccountTab(), newSettingsTab(),
+		newPrivacyTab(), newSplitTab(), newAccountTab(), newSettingsTab(), newAppearanceTab(),
 	}
 	if cfg.LastTab >= 0 && cfg.LastTab < len(m.tabs) {
 		m.active = cfg.LastTab
@@ -621,7 +622,7 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 			if m.hello.ParanoidMode.IsEnabled {
 				return m.lockEAA("EAA locked: the password is needed for the next change")
 			}
-		case "1", "2", "3", "4", "5", "6", "7", "8":
+		case "1", "2", "3", "4", "5", "6", "7", "8", "9":
 			m.active = int(k.String()[0] - '1')
 			return nil
 		}
@@ -706,25 +707,33 @@ func (m *Model) applyTheme() {
 
 func (m *Model) viewTabs() string {
 	brand := sBrand.Render("IVPN")
-	parts := []string{brand, " "}
-	for i, t := range m.tabs {
-		label := fmt.Sprintf("%d %s", i+1, t.title())
-		if m.width < 110 {
-			label = t.title()
-		}
-		if m.width < 80 {
-			label = fmt.Sprintf("%d", i+1)
+	// longest labels that fit: "1 Dashboard", then "Dashboard", then "1"
+	// (with the active tab still named)
+	styles := []func(i int, t tab) string{
+		func(i int, t tab) string { return fmt.Sprintf("%d %s", i+1, t.title()) },
+		func(i int, t tab) string { return t.title() },
+		func(i int, t tab) string {
 			if i == m.active {
-				label = fmt.Sprintf("%d %s", i+1, t.title())
+				return fmt.Sprintf("%d %s", i+1, t.title())
+			}
+			return fmt.Sprintf("%d", i+1)
+		},
+	}
+	var line string
+	for _, label := range styles {
+		parts := []string{brand, " "}
+		for i, t := range m.tabs {
+			if i == m.active {
+				parts = append(parts, sTabActive.Render(label(i, t)))
+			} else {
+				parts = append(parts, sTab.Render(label(i, t)))
 			}
 		}
-		if i == m.active {
-			parts = append(parts, sTabActive.Render(label))
-		} else {
-			parts = append(parts, sTab.Render(label))
+		line = lipgloss.JoinHorizontal(lipgloss.Top, parts...)
+		if lipgloss.Width(line) <= m.width {
+			break
 		}
 	}
-	line := lipgloss.JoinHorizontal(lipgloss.Top, parts...)
 	return lipgloss.NewStyle().Width(m.width).MaxWidth(m.width).Render(line) + "\n" +
 		sMuted.Render(strings.Repeat("─", m.width))
 }
@@ -827,7 +836,7 @@ func (m *Model) viewHelp() string {
 	row := func(k, d string) string { return fmt.Sprintf("  %-14s %s", sKey.Render(k), d) }
 	lines := []string{
 		sTitle.Render("Global"),
-		row("1-8, tab", "switch screen"),
+		row("1-9, tab", "switch screen"),
 		row("c", "connect to last server / disconnect"),
 		row("H", "hide IPs and locations on screen (for screen sharing)"),
 		row("L", "lock: forget the EAA password now"),
@@ -848,6 +857,10 @@ func (m *Model) viewHelp() string {
 		row("↑↓ / j k", "move"),
 		row("enter, space", "toggle or edit"),
 		row("← →", "cycle choices"),
+		"",
+		sTitle.Render("Color picker (Appearance)"),
+		row("arrows", "pick a swatch or adjust a slider (shift = faster)"),
+		row("# / t", "type a color / back to the theme's color"),
 		"",
 		sMuted.Render("press any key to close"),
 	}

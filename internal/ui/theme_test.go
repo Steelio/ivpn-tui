@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -99,6 +100,235 @@ func TestRenderAllThemes(t *testing.T) {
 			m.active = i
 			if v := m.View(); v == "" {
 				t.Fatalf("%s: empty view", th.id)
+			}
+		}
+	}
+}
+
+func TestHSLRoundTrip(t *testing.T) {
+	for _, hex := range []string{"#7AA2F7", "#000000", "#FFFFFF", "#808080", "#CD0000", "#00CDCD"} {
+		c, ok := hexRGB(hex)
+		if !ok {
+			t.Fatalf("hexRGB(%s) failed", hex)
+		}
+		if got := hslRGB(c.hsl()).hex(); got != hex {
+			t.Errorf("%s → hsl → %s", hex, got)
+		}
+	}
+	if got := ansiRGB(196).hex(); got != "#FF0000" {
+		t.Errorf("ansi 196 = %s", got)
+	}
+	if got := ansiRGB(244).hex(); got != "#808080" {
+		t.Errorf("ansi 244 = %s", got)
+	}
+}
+
+func key(s string) tea.KeyMsg {
+	switch s {
+	case "enter":
+		return tea.KeyMsg{Type: tea.KeyEnter}
+	case "esc":
+		return tea.KeyMsg{Type: tea.KeyEsc}
+	case "up":
+		return tea.KeyMsg{Type: tea.KeyUp}
+	case "down":
+		return tea.KeyMsg{Type: tea.KeyDown}
+	case "left":
+		return tea.KeyMsg{Type: tea.KeyLeft}
+	case "right":
+		return tea.KeyMsg{Type: tea.KeyRight}
+	}
+	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)}
+}
+
+// openPicker selects the given color role on the Appearance tab and opens it.
+func openPicker(t *testing.T, m *Model, role string) *appearanceTab {
+	t.Helper()
+	m.active = tabAppearance
+	a := m.tabs[tabAppearance].(*appearanceTab)
+	for i, r := range a.rows(m) {
+		if r.label == role {
+			a.cursor = i
+		}
+	}
+	m.handleKey(key("enter"))
+	if a.open == nil || a.open.(*colorPicker).role.label != role {
+		t.Fatalf("picker for %q did not open", role)
+	}
+	return a
+}
+
+func picker(a *appearanceTab) *colorPicker {
+	p, _ := a.open.(*colorPicker)
+	return p
+}
+
+func TestThemeChooser(t *testing.T) {
+	defer applyTheme(&config.Config{})
+	m := New("test", &config.Config{})
+	m.daemonUp = true
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	m.active = tabAppearance
+	a := m.tabs[tabAppearance].(*appearanceTab)
+	a.cursor = 1 // Theme
+	m.handleKey(key("enter"))
+	if _, ok := a.open.(*themeChooser); !ok {
+		t.Fatal("enter on Theme should open the theme list")
+	}
+	before := cAccent
+	m.handleKey(key("down"))
+	if cAccent == before || m.cfg.Theme != "" {
+		t.Fatal("moving should preview without saving")
+	}
+	if v := m.View(); !strings.Contains(v, "Rosé Pine") || !strings.Contains(v, "Preview") {
+		t.Fatal("theme list not shown")
+	}
+	m.handleKey(key("esc"))
+	if a.open != nil || cAccent != before {
+		t.Fatal("esc should close and restore")
+	}
+	m.handleKey(key("enter"))
+	m.handleKey(key("end"))
+	m.handleKey(key("enter"))
+	if m.cfg.Theme != themes[len(themes)-1].id || a.open != nil {
+		t.Fatalf("enter should save the theme, got %q", m.cfg.Theme)
+	}
+}
+
+func TestColorPicker(t *testing.T) {
+	defer applyTheme(&config.Config{})
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	m := New("test", &config.Config{})
+	m.daemonUp = true
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+
+	// esc previews then restores
+	a := openPicker(t, m, "Accent")
+	before := cAccent
+	m.handleKey(key("right"))
+	if cAccent == before {
+		t.Fatal("moving in the swatches should preview the color")
+	}
+	if !strings.Contains(m.View(), "Swatches") {
+		t.Fatal("picker not shown")
+	}
+	if m.handleKey(key("q")); picker(a) != nil {
+		t.Fatal("q/esc should close the picker")
+	}
+	if cAccent != before || len(m.cfg.Colors) != 0 {
+		t.Fatal("cancel must restore the color and save nothing")
+	}
+
+	// a swatch, then a slider tweak, then enter saves
+	a = openPicker(t, m, "Accent")
+	picker(a).row, picker(a).col = 3, 4 // vivid, 120°
+	picker(a).pickSwatch(m)
+	want := swatchRows[3].colors[4]
+	if picker(a).value != want {
+		t.Fatalf("value %q, want %q", picker(a).value, want)
+	}
+	for picker(a).row < len(swatchRows)+sliderLight {
+		m.handleKey(key("down"))
+	}
+	m.handleKey(key("right"))
+	_, _, l := picker(a).rgbNow(m).hsl()
+	if l < .51 {
+		t.Fatalf("lightness slider did not raise lightness: %.2f", l)
+	}
+	m.handleKey(key("enter"))
+	if picker(a) != nil || m.cfg.Colors["accent"] == "" || m.cfg.Colors["accent"] == want {
+		t.Fatalf("enter should save the adjusted color, got %v", m.cfg.Colors)
+	}
+
+	// typed color, terminal palette, theme reset
+	a = openPicker(t, m, "Warning")
+	for _, k := range []string{"#", "#", "f", "8", "0"} {
+		m.handleKey(key(k))
+	}
+	m.handleKey(key("enter"))
+	if picker(a).value != "#FF8800" {
+		t.Fatalf("typed color: %q", picker(a).value)
+	}
+	m.handleKey(key("t"))
+	if picker(a).value != "" {
+		t.Fatal("t should go back to the theme color")
+	}
+	m.handleKey(key("enter"))
+	if _, ok := m.cfg.Colors["warn"]; ok {
+		t.Fatal("theme color must remove the override")
+	}
+}
+
+// contrast is the WCAG contrast ratio of two hex colors.
+func contrast(a, b string) float64 {
+	lum := func(h string) float64 {
+		c, _ := hexRGB(h)
+		f := func(v float64) float64 {
+			if v <= 0.03928 {
+				return v / 12.92
+			}
+			return math.Pow((v+0.055)/1.055, 2.4)
+		}
+		return 0.2126*f(c.r) + 0.7152*f(c.g) + 0.0722*f(c.b)
+	}
+	x, y := lum(a), lum(b)
+	if x < y {
+		x, y = y, x
+	}
+	return (x + 0.05) / (y + 0.05)
+}
+
+// Every built-in theme must keep text readable in both its variants.
+func TestThemeContrast(t *testing.T) {
+	ids := map[string]bool{}
+	for _, th := range themes {
+		if ids[th.id] {
+			t.Errorf("duplicate theme id %q", th.id)
+		}
+		ids[th.id] = true
+		if th.p.mono || th.id == "terminal" {
+			continue
+		}
+		for _, dark := range []bool{false, true} {
+			get := func(c lipgloss.TerminalColor) string {
+				a, ok := c.(lipgloss.AdaptiveColor)
+				if !ok {
+					t.Fatalf("%s: colors must be adaptive", th.id)
+				}
+				if dark {
+					return a.Dark
+				}
+				return a.Light
+			}
+			p := th.p
+			bg := "#FFFFFF" // a typical terminal background
+			if dark {
+				bg = get(p.onAccent)
+			}
+			checks := []struct {
+				what   string
+				fg, bg string
+				min    float64
+			}{
+				{"text on background", get(p.text), bg, 4.5},
+				{"secondary text on background", get(p.muted), bg, 3},
+				{"text on selection", get(p.text), get(p.selBg), 4.5},
+				{"text on status bar", get(p.text), get(p.barBg), 4.5},
+				{"text on borders", get(p.text), get(p.subtle), 3},
+				{"accent on background", get(p.accent), bg, 3},
+				{"good on background", get(p.good), bg, 3},
+				{"warning on background", get(p.warn), bg, 3},
+				{"bad on background", get(p.bad), bg, 3},
+				{"favorite on background", get(p.fav), bg, 3},
+				{"text on accent", get(p.onAccent), get(p.accent), 3},
+				{"text on good", get(p.onAccent), get(p.good), 3},
+				{"text on warning", get(p.onAccent), get(p.warn), 3},
+				{"text on bad", get(p.onAccent), get(p.bad), 3},
+			}
+			for _, c := range checks {
+				if r := contrast(c.fg, c.bg); r < c.min {
+					t.Errorf("%s (dark=%v): %s %s on %s = %.2f, want %.1f", th.id, dark, c.what, c.fg, c.bg, r, c.min)
+				}
 			}
 		}
 	}
