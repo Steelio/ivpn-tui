@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # create the release
+      id-token: write      # sign build provenance
+      attestations: write  # store the attestation
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false  # release builds start clean
+
+      - run: go test ./...
+
+      - name: Build
+        env:
+          CGO_ENABLED: "0"
+          VERSION: ${{ github.ref_name }}
+        run: |
+          mkdir dist
+          for arch in amd64 arm64; do
+            GOOS=linux GOARCH=$arch go build -trimpath \
+              -ldflags "-s -w -X main.version=$VERSION" \
+              -o "dist/ivpn-tui_${VERSION}_linux_${arch}" ./cmd/ivpn-tui
+          done
+
+      # GitHub's automatic source archives leave out the IVPN submodule, so
+      # attach complete source (the IVPN daemon code and all Go dependencies
+      # vendored) to meet the GPL's corresponding-source requirement. It
+      # builds offline with: go build -mod=vendor ./cmd/ivpn-tui
+      - name: Package complete source
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          src="ivpn-tui-${VERSION}"
+          mkdir -p "/tmp/$src"
+          files=$(mktemp)
+          git ls-files --recurse-submodules > "$files"
+          { grep -v '^third_party/desktop-app/' "$files"
+            grep -E '^third_party/desktop-app/(daemon/|LICENSE)' "$files"
+          } | tr '\n' '\0' | xargs -0 cp --parents -t "/tmp/$src"
+          (cd "/tmp/$src" && go mod vendor)
+          tar -C /tmp --sort=name --owner=0 --group=0 --numeric-owner \
+            --mtime="@$(git log -1 --format=%ct)" -czf "dist/${src}-src.tar.gz" "$src"
+
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: dist/*
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.ref_name }}
+        run: gh release create "$VERSION" dist/* --verify-tag --generate-notes --title "ivpn-tui $VERSION"

@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Provided by the third_party/desktop-app submodule (replace in go.mod).
+      - dependency-name: github.com/ivpn/*
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

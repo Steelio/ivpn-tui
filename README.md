@@ -1,0 +1,72 @@
+# ivpn-tui
+
+A lightweight terminal UI and tray icon for the [IVPN](https://www.ivpn.net)
+daemon on Linux, as an alternative to the official Electron app. One static
+binary of about 8 MB, no runtime dependencies beyond the IVPN service itself.
+
+> Unofficial project, not affiliated with or endorsed by IVPN.
+
+## Features
+
+- **Dashboard** with connection state, location, tunnel and public IPs, and an exposure banner
+  when traffic could leave outside the tunnel.
+- **Connection, Firewall, Privacy, Split tunnel, Account and Settings** screens
+  covering the daemon's options: WireGuard/OpenVPN, multi-hop, always-on
+  firewall, AntiTracker, split-tunnel apps, and more.
+- **Server picker** with search and favorites.
+- **Leak check** (routing and, with systemd-resolved, DNS).
+- **Hide mode** to blank sensitive details, and support for IVPN's
+  Enhanced App Authentication (EAA).
+- **Tray icon** (`ivpn-tui tray`) with status and quick actions, optionally
+  started at login.
+- **Accessibility**: high-contrast, color-blind friendly, terminal-palette and
+  no-color themes, per-color overrides, bold text and font size.
+- Hardened against terminal-escape injection and daemon impostors on the
+  service port.
+
+Quitting ivpn-tui never disconnects the VPN: settings and connections live in
+the IVPN service.
+
+## Install
+
+The official [IVPN app for Linux](https://www.ivpn.net/apps-linux/) must be
+installed first; ivpn-tui replaces only its graphical front-end.
+
+### Prebuilt binary
+
+Download the binary for your CPU (`amd64` or `arm64`) and `SHA256SUMS` from
+the [latest release](https://github.com/swooski/ivpn-tui/releases/latest),
+then verify and install it:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+install -Dm755 ivpn-tui_*_linux_amd64 ~/.local/bin/ivpn-tui
+```
+
+Every release file is built by GitHub Actions from the tagged source and
+carries a signed build attestation. With the [GitHub CLI](https://cli.github.com)
+you can confirm a binary came from this repository:
+
+```sh
+gh attestation verify ivpn-tui_*_linux_amd64 --repo swooski/ivpn-tui
+```
+
+### From source
+
+See [BUILD.md](BUILD.md) for build instructions on all major distributions,
+optional runtime features, updating, uninstalling and troubleshooting.
+
+## Usage
+
+```sh
+ivpn-tui        # full UI in the terminal; press ? for keys
+ivpn-tui tray   # tray icon
+```
+
+## License
+
+ivpn-tui is free software under the [GNU General Public License v3.0 or
+later](LICENSE). It includes IVPN's client library from
+[ivpn/desktop-app](https://github.com/ivpn/desktop-app), which is also
+GPL-3.0-or-later. Each release includes a complete source archive
+(`ivpn-tui-<version>-src.tar.gz`) with that code and all Go dependencies.

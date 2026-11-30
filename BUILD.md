@@ -8,6 +8,11 @@ It talks to the IVPN service that the official IVPN package installs, so
 **the IVPN app for Linux must be installed first**. ivpn-tui replaces only
 the graphical front-end.
 
+Prefer not to build it yourself? Each
+[release](https://github.com/swooski/ivpn-tui/releases) has verified static
+binaries for x86-64 and ARM64; see the [README](README.md#prebuilt-binary).
+Then skip to [Install](#4-install).
+
 - [Requirements](#requirements)
 - [1. Install the build tools](#1-install-the-build-tools)
 - [2. Get the source](#2-get-the-source)
@@ -96,7 +101,7 @@ The IVPN client library is included as a git submodule (pinned to the
 official IVPN `v3.15.15` release), so clone **with submodules**:
 
 ```sh
-git clone --recurse-submodules --shallow-submodules https://github.com/<user>/ivpn-tui.git
+git clone --recurse-submodules --shallow-submodules https://github.com/swooski/ivpn-tui.git
 cd ivpn-tui
 ```
 
@@ -163,6 +168,24 @@ ivpn-tui
     way, it opens a terminal window for itself.
 
 You can also start the tray yourself with `ivpn-tui tray`.
+
+To make the screen easier to read, see **Settings → Appearance**:
+
+- **Theme**: Default, High contrast, Color-blind friendly, Terminal colors
+  (follows your terminal's palette) or No color.
+- **Colors**: override any single color with `#RRGGBB`, `#RGB` or a
+  terminal color number `0`–`255`. Empty input goes back to the theme's color.
+- **Bold text**: draws all text in bold.
+- **Font size**: used for the terminal window ivpn-tui opens itself (app
+  menu, tray). In Konsole that window also changes size live. A terminal
+  you started yourself keeps its own font, so use its zoom (usually
+  `Ctrl +` / `Ctrl −`). GNOME Terminal, Ptyxis and Console take no font
+  option.
+- **Dashboard width**: *fit content* (default) widens the card so lines
+  don't wrap. You can also pick a fixed width or the full window width.
+
+These are saved in `~/.config/ivpn-tui/config.json` (`theme`, `colors`,
+`bold_text`, `font_size`, `dashboard_width`).
 
 If the official IVPN app also starts at login you will see two VPN icons.
 Disable its autostart in your desktop's startup settings if you want only
