@@ -1,0 +1,3 @@
+[submodule "third_party/desktop-app"]
+	path = third_party/desktop-app
+	url = https://github.com/ivpn/desktop-app.git
