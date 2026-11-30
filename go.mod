@@ -1,6 +1,6 @@
 module github.com/swooski/ivpn-tui
 
-go 1.26.8
+go 1.26.0
 
 replace (
 	github.com/ivpn/desktop-app/daemon => ./third_party/desktop-app/daemon
