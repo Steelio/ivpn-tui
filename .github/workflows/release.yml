@@ -15,7 +15,7 @@ jobs:
       id-token: write      # sign build provenance
       attestations: write  # store the attestation
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           submodules: true
           persist-credentials: false
