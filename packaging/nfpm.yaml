@@ -10,9 +10,9 @@ priority: optional
 maintainer: Steelio <10734265+Steelio@users.noreply.github.com>
 description: |
   Terminal UI and tray icon for the IVPN daemon.
-  A lightweight alternative to the official IVPN Electron app. It talks to
-  the ivpn-service installed by the official IVPN package. Unofficial project,
-  not affiliated with or endorsed by IVPN.
+  Use it instead of the official IVPN Electron app. It talks to the
+  ivpn-service from the official IVPN package. Unofficial, not affiliated
+  with or endorsed by IVPN.
 vendor: Steelio
 homepage: https://github.com/Steelio/ivpn-tui
 license: GPL-3.0-or-later
