@@ -13,11 +13,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/swooski/ivpn-tui/internal/config"
-	"github.com/swooski/ivpn-tui/internal/desktop"
-	"github.com/swooski/ivpn-tui/internal/instance"
-	"github.com/swooski/ivpn-tui/internal/tray"
-	"github.com/swooski/ivpn-tui/internal/ui"
+	"github.com/Steelio/ivpn-tui/internal/config"
+	"github.com/Steelio/ivpn-tui/internal/desktop"
+	"github.com/Steelio/ivpn-tui/internal/instance"
+	"github.com/Steelio/ivpn-tui/internal/tray"
+	"github.com/Steelio/ivpn-tui/internal/ui"
 )
 
 var version = "0.1.0" // overridden with -ldflags "-X main.version=..."

@@ -1,0 +1,46 @@
+# nfpm config for the .deb and .rpm packages, used by the release workflow.
+# ARCH (amd64 | arm64) and VERSION (without the leading v) come from the
+# environment; the binary for ARCH must be at build/ivpn-tui.
+name: ivpn-tui
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: net
+priority: optional
+maintainer: Steelio <10734265+Steelio@users.noreply.github.com>
+description: |
+  Terminal UI and tray icon for the IVPN daemon.
+  A lightweight alternative to the official IVPN Electron app. It talks to
+  the ivpn-service installed by the official IVPN package. Unofficial project,
+  not affiliated with or endorsed by IVPN.
+vendor: Steelio
+homepage: https://github.com/Steelio/ivpn-tui
+license: GPL-3.0-or-later
+
+# The IVPN service comes from IVPN's own repository, which not everyone has
+# configured, so it is a recommendation rather than a hard dependency.
+recommends:
+  - ivpn
+
+contents:
+  - src: build/ivpn-tui
+    dst: /usr/bin/ivpn-tui
+    file_info:
+      mode: 0755
+  - src: LICENSE
+    dst: /usr/share/licenses/ivpn-tui/LICENSE
+    file_info:
+      mode: 0644
+    packager: rpm
+  - src: LICENSE
+    dst: /usr/share/doc/ivpn-tui/copyright
+    file_info:
+      mode: 0644
+    packager: deb
+  - src: README.md
+    dst: /usr/share/doc/ivpn-tui/README.md
+    file_info:
+      mode: 0644
+
+rpm:
+  group: Applications/Internet

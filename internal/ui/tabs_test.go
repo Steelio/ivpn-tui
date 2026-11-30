@@ -13,9 +13,9 @@ import (
 	service_types "github.com/ivpn/desktop-app/daemon/service/types"
 	"github.com/ivpn/desktop-app/daemon/vpn"
 
-	"github.com/swooski/ivpn-tui/internal/config"
-	"github.com/swooski/ivpn-tui/internal/connect"
-	"github.com/swooski/ivpn-tui/internal/daemon"
+	"github.com/Steelio/ivpn-tui/internal/config"
+	"github.com/Steelio/ivpn-tui/internal/connect"
+	"github.com/Steelio/ivpn-tui/internal/daemon"
 )
 
 func TestParsePort(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 	apitypes "github.com/ivpn/desktop-app/daemon/api/types"
 	"github.com/ivpn/desktop-app/daemon/vpn"
 
-	"github.com/swooski/ivpn-tui/internal/daemon"
+	"github.com/Steelio/ivpn-tui/internal/daemon"
 )
 
 var rotationDays = []int64{1, 3, 7, 14, 30}

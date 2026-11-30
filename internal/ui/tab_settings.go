@@ -8,9 +8,9 @@ import (
 
 	"github.com/ivpn/desktop-app/daemon/service/preferences"
 
-	"github.com/swooski/ivpn-tui/internal/daemon"
-	"github.com/swooski/ivpn-tui/internal/desktop"
-	"github.com/swooski/ivpn-tui/internal/instance"
+	"github.com/Steelio/ivpn-tui/internal/daemon"
+	"github.com/Steelio/ivpn-tui/internal/desktop"
+	"github.com/Steelio/ivpn-tui/internal/instance"
 )
 
 func newSettingsTab() *form {

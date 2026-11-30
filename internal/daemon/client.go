@@ -29,7 +29,7 @@ import (
 	service_types "github.com/ivpn/desktop-app/daemon/service/types"
 	"github.com/ivpn/desktop-app/daemon/vpn"
 
-	"github.com/swooski/ivpn-tui/internal/textsafe"
+	"github.com/Steelio/ivpn-tui/internal/textsafe"
 )
 
 const defaultTimeout = 30 * time.Second

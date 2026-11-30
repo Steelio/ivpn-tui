@@ -10,7 +10,7 @@ import (
 	"github.com/ivpn/desktop-app/daemon/service/dns"
 	service_types "github.com/ivpn/desktop-app/daemon/service/types"
 
-	"github.com/swooski/ivpn-tui/internal/daemon"
+	"github.com/Steelio/ivpn-tui/internal/daemon"
 )
 
 const maxDNS = 4

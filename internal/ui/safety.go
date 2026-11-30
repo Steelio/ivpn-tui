@@ -8,8 +8,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/swooski/ivpn-tui/internal/daemon"
-	"github.com/swooski/ivpn-tui/internal/dnscheck"
+	"github.com/Steelio/ivpn-tui/internal/daemon"
+	"github.com/Steelio/ivpn-tui/internal/dnscheck"
 )
 
 // ---- hide mode ------------------------------------------------------------------

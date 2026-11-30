@@ -8,8 +8,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/swooski/ivpn-tui/internal/config"
-	"github.com/swooski/ivpn-tui/internal/daemon"
+	"github.com/Steelio/ivpn-tui/internal/config"
+	"github.com/Steelio/ivpn-tui/internal/daemon"
 )
 
 func TestParseColor(t *testing.T) {

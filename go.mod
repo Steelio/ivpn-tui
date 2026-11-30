@@ -1,4 +1,4 @@
-module github.com/swooski/ivpn-tui
+module github.com/Steelio/ivpn-tui
 
 go 1.26.0
 

@@ -9,7 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/swooski/ivpn-tui/internal/desktop"
+	"github.com/Steelio/ivpn-tui/internal/desktop"
 )
 
 // Font sizes offered in Settings (points); 0 = the terminal's own size.

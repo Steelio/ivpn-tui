@@ -7,7 +7,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/swooski/ivpn-tui/internal/config"
+	"github.com/Steelio/ivpn-tui/internal/config"
 )
 
 // palette holds one color per role. Styles are built from it by applyTheme,

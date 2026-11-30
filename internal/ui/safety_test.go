@@ -10,10 +10,10 @@ import (
 	"github.com/ivpn/desktop-app/daemon/protocol/types"
 	"github.com/ivpn/desktop-app/daemon/vpn"
 
+	"github.com/Steelio/ivpn-tui/internal/config"
+	"github.com/Steelio/ivpn-tui/internal/daemon"
+	"github.com/Steelio/ivpn-tui/internal/dnscheck"
 	"github.com/ivpn/desktop-app/daemon/protocol/ivpnclient"
-	"github.com/swooski/ivpn-tui/internal/config"
-	"github.com/swooski/ivpn-tui/internal/daemon"
-	"github.com/swooski/ivpn-tui/internal/dnscheck"
 )
 
 func runes(s string) tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)} }

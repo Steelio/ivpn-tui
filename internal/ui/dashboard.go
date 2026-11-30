@@ -10,8 +10,8 @@ import (
 
 	"github.com/ivpn/desktop-app/daemon/vpn"
 
-	"github.com/swooski/ivpn-tui/internal/connect"
-	"github.com/swooski/ivpn-tui/internal/daemon"
+	"github.com/Steelio/ivpn-tui/internal/connect"
+	"github.com/Steelio/ivpn-tui/internal/daemon"
 )
 
 type dashboard struct{}

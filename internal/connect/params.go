@@ -10,7 +10,7 @@ import (
 	service_types "github.com/ivpn/desktop-app/daemon/service/types"
 	"github.com/ivpn/desktop-app/daemon/vpn"
 
-	"github.com/swooski/ivpn-tui/internal/servers"
+	"github.com/Steelio/ivpn-tui/internal/servers"
 )
 
 // Target is a location, optionally pinned to one host.

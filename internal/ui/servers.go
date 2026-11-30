@@ -10,9 +10,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/swooski/ivpn-tui/internal/connect"
-	"github.com/swooski/ivpn-tui/internal/daemon"
-	"github.com/swooski/ivpn-tui/internal/servers"
+	"github.com/Steelio/ivpn-tui/internal/connect"
+	"github.com/Steelio/ivpn-tui/internal/daemon"
+	"github.com/Steelio/ivpn-tui/internal/servers"
 )
 
 // serverPicker is a Miller-columns browser: Country → City → Server.

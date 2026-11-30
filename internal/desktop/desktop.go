@@ -18,7 +18,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"github.com/swooski/ivpn-tui/internal/textsafe"
+	"github.com/Steelio/ivpn-tui/internal/textsafe"
 )
 
 // Executable returns this program's resolved absolute path.

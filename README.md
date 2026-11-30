@@ -34,10 +34,26 @@ the IVPN service.
 The official [IVPN app for Linux](https://www.ivpn.net/apps-linux/) must be
 installed first; ivpn-tui replaces only its graphical front-end.
 
+### Debian, Ubuntu, Fedora, openSUSE (.deb / .rpm)
+
+Download the package for your CPU and `SHA256SUMS` from the
+[latest release](https://github.com/Steelio/ivpn-tui/releases/latest), then
+verify and install it:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+sudo apt install ./ivpn-tui_*_amd64.deb      # Debian, Ubuntu, Mint
+sudo dnf install ./ivpn-tui-*.x86_64.rpm     # Fedora, RHEL
+sudo zypper install ./ivpn-tui-*.x86_64.rpm  # openSUSE
+```
+
+On ARM64 use the `arm64` .deb or `aarch64` .rpm. The package installs
+`/usr/bin/ivpn-tui`; to upgrade, install the newer package the same way.
+
 ### Prebuilt binary
 
 Download the binary for your CPU (`amd64` or `arm64`) and `SHA256SUMS` from
-the [latest release](https://github.com/swooski/ivpn-tui/releases/latest),
+the [latest release](https://github.com/Steelio/ivpn-tui/releases/latest),
 then verify and install it:
 
 ```sh
@@ -50,7 +66,7 @@ carries a signed build attestation. With the [GitHub CLI](https://cli.github.com
 you can confirm a binary came from this repository:
 
 ```sh
-gh attestation verify ivpn-tui_*_linux_amd64 --repo swooski/ivpn-tui
+gh attestation verify ivpn-tui_*_linux_amd64 --repo Steelio/ivpn-tui
 ```
 
 ### From source

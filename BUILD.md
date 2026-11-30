@@ -9,9 +9,10 @@ It talks to the IVPN service that the official IVPN package installs, so
 the graphical front-end.
 
 Prefer not to build it yourself? Each
-[release](https://github.com/swooski/ivpn-tui/releases) has verified static
-binaries for x86-64 and ARM64; see the [README](README.md#prebuilt-binary).
-Then skip to [Install](#4-install).
+[release](https://github.com/Steelio/ivpn-tui/releases) has verified .deb and
+.rpm packages and static binaries for x86-64 and ARM64; see the
+[README](README.md#install). With a static binary, skip to
+[Install](#4-install).
 
 - [Requirements](#requirements)
 - [1. Install the build tools](#1-install-the-build-tools)
@@ -101,7 +102,7 @@ The IVPN client library is included as a git submodule (pinned to the
 official IVPN `v3.15.15` release), so clone **with submodules**:
 
 ```sh
-git clone --recurse-submodules --shallow-submodules https://github.com/swooski/ivpn-tui.git
+git clone --recurse-submodules --shallow-submodules https://github.com/Steelio/ivpn-tui.git
 cd ivpn-tui
 ```
 
@@ -237,6 +238,7 @@ remove the files directly:
 
 ```sh
 rm -f ~/.local/bin/ivpn-tui                          # or: sudo rm /usr/local/bin/ivpn-tui
+# installed from a .deb/.rpm: sudo apt remove ivpn-tui  (or dnf/zypper remove)
 rm -f ~/.config/autostart/ivpn-tui-tray.desktop      # tray autostart
 rm -f ~/.local/share/applications/ivpn-tui.desktop   # app-menu entry
 rm -rf ~/.config/ivpn-tui                            # favorites and preferences

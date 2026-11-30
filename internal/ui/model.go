@@ -16,12 +16,12 @@ import (
 	service_types "github.com/ivpn/desktop-app/daemon/service/types"
 	"github.com/ivpn/desktop-app/daemon/vpn"
 
-	"github.com/swooski/ivpn-tui/internal/config"
-	"github.com/swooski/ivpn-tui/internal/connect"
-	"github.com/swooski/ivpn-tui/internal/daemon"
-	"github.com/swooski/ivpn-tui/internal/desktop"
-	"github.com/swooski/ivpn-tui/internal/servers"
-	"github.com/swooski/ivpn-tui/internal/textsafe"
+	"github.com/Steelio/ivpn-tui/internal/config"
+	"github.com/Steelio/ivpn-tui/internal/connect"
+	"github.com/Steelio/ivpn-tui/internal/daemon"
+	"github.com/Steelio/ivpn-tui/internal/desktop"
+	"github.com/Steelio/ivpn-tui/internal/servers"
+	"github.com/Steelio/ivpn-tui/internal/textsafe"
 )
 
 // tab is one top-level screen.

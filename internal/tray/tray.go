@@ -13,13 +13,13 @@ import (
 	"github.com/ivpn/desktop-app/daemon/protocol/types"
 	"github.com/ivpn/desktop-app/daemon/vpn"
 
-	"github.com/swooski/ivpn-tui/internal/config"
-	"github.com/swooski/ivpn-tui/internal/connect"
-	"github.com/swooski/ivpn-tui/internal/daemon"
-	"github.com/swooski/ivpn-tui/internal/desktop"
-	"github.com/swooski/ivpn-tui/internal/dnscheck"
-	"github.com/swooski/ivpn-tui/internal/instance"
-	"github.com/swooski/ivpn-tui/internal/servers"
+	"github.com/Steelio/ivpn-tui/internal/config"
+	"github.com/Steelio/ivpn-tui/internal/connect"
+	"github.com/Steelio/ivpn-tui/internal/daemon"
+	"github.com/Steelio/ivpn-tui/internal/desktop"
+	"github.com/Steelio/ivpn-tui/internal/dnscheck"
+	"github.com/Steelio/ivpn-tui/internal/instance"
+	"github.com/Steelio/ivpn-tui/internal/servers"
 )
 
 const maxFavorites = 10
